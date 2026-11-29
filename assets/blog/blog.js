@@ -190,7 +190,7 @@
       d.addEventListener('click', () => d.close()); d.addEventListener('close', () => d.remove()); document.body.append(d); d.showModal();
     }
     let playing = null;
-    function voice(ref) {
+    function voice(ref, text, en) {
       const m = media[ref]; if (!m) return null;
       const box = el('div', 'voice'), btn = el('button', 'voice-go'), bars = el('span', 'voice-bars'), len = el('span', 'voice-len', m[2] ? fmt(m[2]) : '');
       btn.type = 'button'; btn.setAttribute('aria-label', T.listen); btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-play" d="M8 5.5v13l10.5-6.5z"/><path class="i-pause" d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"/></svg>';
@@ -204,16 +204,23 @@
         if (audio.paused) { if (playing && playing !== audio) playing.pause(); playing = audio; audio.play().catch(() => {}); } else audio.pause();
       });
       bars.addEventListener('click', (e) => { if (!audio || !audio.duration) return; const r = bars.getBoundingClientRect(); audio.currentTime = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * audio.duration; paint(); });
-      return box;
+      // The recording as writing, and a link to the recording itself (decrypted in the browser when asked for).
+      const wrap = el('div', 'voice-note'); wrap.append(box);
+      if (text) { const said = el('p', 'voice-text', text); said.setAttribute('aria-label', T.voiceText); wrap.append(said); }
+      const ext = ({ 'audio/mp4': 'm4a', 'audio/aac': 'aac', 'audio/mpeg': 'mp3', 'audio/wav': 'wav', 'audio/ogg': 'ogg' })[m[1]] || 'm4a';
+      const link = el('a', 'voice-file', T.voiceFile); link.href = '#'; link.download = 'voice-' + (en && en.date || 'diary') + '-' + ((/(\d+)\.\w+$/.exec(ref) || [])[1] || '1') + '.' + ext;
+      link.addEventListener('click', (e) => { if (link.dataset.ready) return; e.preventDefault(); blob(ref).then((u) => { link.href = u; link.dataset.ready = '1'; link.click(); }).catch(() => link.classList.add('gone')); });
+      wrap.append(link);
+      return wrap;
     }
-    function block(b) {
+    function block(b, en) {
       const [k] = b;
       if (k === 'h') return runs(el(b[2] <= 2 ? 'h3' : 'h4'), b[1]);
       if (k === 'p') return runs(el('p'), b[1]);
       if (k === 'q') return runs(el('blockquote'), b[1]);
       if (k === 'code') return el('pre', null, b[1]);
       if (k === 'li') { const li = runs(el('div', 'li li-' + b[2]), b[1]); li.style.setProperty('--in', b[3] || 0); return li; }
-      if (k === 'audio') return voice(b[1]);
+      if (k === 'audio') return voice(b[1], typeof b[2] === 'string' ? b[2] : '', en);
       if (k === 'media') { const shots = b[1].map((r, i) => photo(r, i, b[1].length)).filter(Boolean); if (!shots.length) return null; const g = el('div', 'album n' + Math.min(shots.length, 4)); g.append(...shots); return g; }
       return null;
     }
@@ -230,7 +237,7 @@
       for (const t of en.tags || []) top.append(el('span', 'chip', (t[1] ? t[1] + ' ' : '') + t[0]));
       if (en.star) { const s = el('span', 'star', '★'); s.title = T.starred; top.append(s); }
       body.append(top, el('h2', null, en.title || T.untitled));
-      if (en.pages) en.pages.forEach((pg, i) => { if (i) body.append(el('p', 'pg', (i + 1) + T.pageWord)); for (const b of pg) { const n = block(b); if (n) body.append(n); } });
+      if (en.pages) en.pages.forEach((pg, i) => { if (i) body.append(el('p', 'pg', (i + 1) + T.pageWord)); for (const b of pg) { const n = block(b, en); if (n) body.append(n); } });
       if (typeof en.audio === 'string' && /^https:\/\//.test(en.audio)) { const audio = el('audio'); audio.controls = true; audio.preload = 'none'; audio.src = en.audio; body.append(audio); }
       if (en.text) body.append(el('p', null, en.text));
       card.append(when, body); list.append(card);
