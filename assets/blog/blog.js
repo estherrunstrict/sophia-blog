@@ -185,6 +185,16 @@
       seen ? seen.observe(fig) : fig.load();
       return fig;
     }
+    // The small picture drawn for a story: top right of the card, opens larger on a tap.
+    function drawing(ref) {
+      const m = media[ref]; if (!m || !/^image\//.test(m[1])) return null;
+      const fig = el('button', 'ph entry-pic'); fig.type = 'button'; fig.setAttribute('aria-label', T.drawing);
+      const img = new Image(); img.alt = ''; img.decoding = 'async'; fig.append(img);
+      fig.load = () => blob(ref).then((u) => { img.src = u; img.onload = () => fig.classList.add('in'); }).catch(() => fig.classList.add('gone'));
+      fig.addEventListener('click', () => blob(ref).then(view));
+      seen ? seen.observe(fig) : fig.load();
+      return fig;
+    }
     function view(url) {
       const d = el('dialog', 'lightbox'), img = new Image(); img.src = url; img.alt = ''; d.append(img);
       d.addEventListener('click', () => d.close()); d.addEventListener('close', () => d.remove()); document.body.append(d); d.showModal();
@@ -236,7 +246,9 @@
       if (en.time) top.append(el('span', 'clock', en.time));
       for (const t of en.tags || []) top.append(el('span', 'chip', (t[1] ? t[1] + ' ' : '') + t[0]));
       if (en.star) { const s = el('span', 'star', '★'); s.title = T.starred; top.append(s); }
-      body.append(top, el('h2', null, en.title || T.untitled));
+      const pic = typeof en.pic === 'string' ? drawing(en.pic) : null;
+      body.append(top); if (pic) body.append(pic);
+      body.append(el('h2', null, en.title || T.untitled));
       if (en.pages) en.pages.forEach((pg, i) => { if (i) body.append(el('p', 'pg', (i + 1) + T.pageWord)); for (const b of pg) { const n = block(b, en); if (n) body.append(n); } });
       if (typeof en.audio === 'string' && /^https:\/\//.test(en.audio)) { const audio = el('audio'); audio.controls = true; audio.preload = 'none'; audio.src = en.audio; body.append(audio); }
       if (en.text) body.append(el('p', null, en.text));
