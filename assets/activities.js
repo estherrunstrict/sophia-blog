@@ -169,7 +169,7 @@
     sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true'); sheet.setAttribute('aria-label', act.title);
     sheet.innerHTML = '<div class="act-panel">' +
       '<header class="act-head"><span class="act-icon">' + img(iconName(act)) + '</span><div><h2>' + esc(act.title) + '</h2>' +
-      '<p class="act-tags"><span>' + esc(act.level) + '</span><span>' + esc(act.skill) + '</span><span>' + esc(act.when) + '</span></p></div>' +
+      '<p class="act-tags"><span>' + esc(act.level) + '</span><span>' + esc(act.skill) + '</span>' + (act.when ? '<span>' + esc(act.when) + '</span>' : '') + '</p></div>' +
       '<button type="button" class="act-close" aria-label="닫기">✕</button></header>' +
       '<p class="act-intro"><b>1</b> ' + esc(act.intro) + ' 카드를 톡 누르고, 붙일 칸을 톡 눌러요.</p>' +
       '<div class="act-work">' + boardHTML(act) +
@@ -267,7 +267,7 @@
           var st = acts[a.id], done = actDone(a, st), bd = boardDone(a, st);
           return '<button type="button" class="act-tile' + (done ? ' is-done' : '') + '" data-act="' + esc(a.id) + '">' +
             '<span class="act-icon">' + img(iconName(a)) + '</span><span class="act-body"><b>' + esc(a.title) + '</b>' +
-            '<small>' + esc(a.level) + ' · ' + esc(a.when) + '</small>' +
+            '<small>' + esc(a.level) + (a.when ? ' · ' + esc(a.when) : '') + '</small>' +
             '<span class="act-state"><i class="' + (bd ? 'ok' : '') + '">카드 ' + placedCount(a, st) + '/' + needed(a) + '</i><i class="' + (st && st.voice ? 'ok' : '') + '">' + img('mic', 'pill-ico') + (st && st.voice ? '말했어요' : '말하기') + '</i></span></span></button>';
         }).join('');
       }
