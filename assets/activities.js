@@ -9,7 +9,10 @@
   try { ALL = JSON.parse(dataEl ? dataEl.textContent : '{}') || {}; } catch (e) { ALL = {}; }
   var $ = function (sel, root) { return (root || document).querySelector(sel); };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  var ICON = { web: '🕸️', radial: '👥', flow: '➡️', sort: '⭕' };
+  // Sticker icons drawn with Google Flow (assets/img/activities, list in _data/activity_icons.yml).
+  var BASE = (function () { try { return JSON.parse(document.getElementById('quest-data').textContent).base || ''; } catch (e) { return ''; } })();
+  function iconName(a) { return a.icon || (a.chain ? 'chain' : a.kind); }
+  function img(name, cls) { return '<img class="' + (cls || 'act-ico') + '" src="' + BASE + '/assets/img/activities/' + esc(name) + '.webp" alt="" draggable="false">'; }
 
   // ---------- sounds ----------
   var ac = null;
@@ -165,13 +168,13 @@
     sheet.className = 'act-sheet';
     sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true'); sheet.setAttribute('aria-label', act.title);
     sheet.innerHTML = '<div class="act-panel">' +
-      '<header class="act-head"><span class="act-icon">' + (ICON[act.kind] || '✨') + '</span><div><h2>' + esc(act.title) + '</h2>' +
+      '<header class="act-head"><span class="act-icon">' + img(iconName(act)) + '</span><div><h2>' + esc(act.title) + '</h2>' +
       '<p class="act-tags"><span>' + esc(act.level) + '</span><span>' + esc(act.skill) + '</span><span>' + esc(act.when) + '</span></p></div>' +
       '<button type="button" class="act-close" aria-label="닫기">✕</button></header>' +
       '<p class="act-intro"><b>1</b> ' + esc(act.intro) + ' 카드를 톡 누르고, 붙일 칸을 톡 눌러요.</p>' +
       '<div class="act-work">' + boardHTML(act) +
       '<div class="act-side"><p class="act-msg" aria-live="polite"></p><div class="tray"></div></div></div>' +
-      '<section class="act-say"><p class="act-intro"><b>2</b> 🎙️ 말해 보기</p><p class="say-q">' + esc(act.record) + '</p><div class="say-rec"></div></section>' +
+      '<section class="act-say"><p class="act-intro say-head"><b>2</b> ' + img('mic', 'say-ico') + ' 말해 보기</p><p class="say-q">' + esc(act.record) + '</p><div class="say-rec"></div></section>' +
       '<div class="row-actions center"><button type="button" class="action spark act-finish">다 했어요</button></div></div>';
     document.body.append(sheet);
     document.documentElement.classList.add('sheet-open');
@@ -208,7 +211,7 @@
       var ci = +picked.dataset.chip, c = act.chips[ci], to = slotEl.dataset.slot;
       if (!c.to) {
         tone(false);
-        msg.textContent = '이 일은 책에 없었어요! 함정 카드예요.';
+        msg.innerHTML = img('trap', 'msg-ico') + ' 이 일은 책에 없었어요! 함정 카드예요.';
         st.out[ci] = true; picked.classList.add('is-out');
         var gone = picked; setTimeout(function () { gone.remove(); sync(); }, 450);
       } else if (c.to === to) {
@@ -263,9 +266,9 @@
         host.innerHTML = d.activities.map(function (a) {
           var st = acts[a.id], done = actDone(a, st), bd = boardDone(a, st);
           return '<button type="button" class="act-tile' + (done ? ' is-done' : '') + '" data-act="' + esc(a.id) + '">' +
-            '<span class="act-icon">' + (ICON[a.kind] || '✨') + '</span><span class="act-body"><b>' + esc(a.title) + '</b>' +
+            '<span class="act-icon">' + img(iconName(a)) + '</span><span class="act-body"><b>' + esc(a.title) + '</b>' +
             '<small>' + esc(a.level) + ' · ' + esc(a.when) + '</small>' +
-            '<span class="act-state"><i class="' + (bd ? 'ok' : '') + '">카드 ' + placedCount(a, st) + '/' + needed(a) + '</i><i class="' + (st && st.voice ? 'ok' : '') + '">🎙️ ' + (st && st.voice ? '말했어요' : '말하기') + '</i></span></span></button>';
+            '<span class="act-state"><i class="' + (bd ? 'ok' : '') + '">카드 ' + placedCount(a, st) + '/' + needed(a) + '</i><i class="' + (st && st.voice ? 'ok' : '') + '">' + img('mic', 'pill-ico') + (st && st.voice ? '말했어요' : '말하기') + '</i></span></span></button>';
         }).join('');
       }
       draw();
@@ -283,10 +286,10 @@
       if (!f) return;
       host.innerHTML = '<p class="fin-intro">' + esc(f.intro) + '</p>' +
         '<div class="situations" role="radiogroup" aria-label="상황 고르기">' + f.situations.map(function (s, i) {
-          return '<button type="button" class="situation" role="radio" aria-checked="false" data-sit="' + i + '"><span>' + esc(s.emoji) + '</span>' + esc(s.text) + '</button>';
+          return '<button type="button" class="situation" role="radio" aria-checked="false" data-sit="' + i + '">' + (s.icon ? img(s.icon, 'sit-ico') : '<span>' + esc(s.emoji) + '</span>') + '<span class="sit-text">' + esc(s.text) + '</span></button>';
         }).join('') + '</div>' +
-        '<div class="fin-frame" hidden><p><b>노트에 이렇게 써요</b> (1분 동안 말할 수 있게 4~6문장)</p><ol>' + f.frame.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol></div>' +
-        '<div class="fin-say" hidden><p><b>1분 말하기</b> 노트를 보며 소리 내어 말해요. 1분이 지나면 저절로 멈춰요.</p><div class="fin-rec"></div></div>';
+        '<div class="fin-frame" hidden>' + img('notebook', 'fin-ico') + '<p><b>노트에 이렇게 써요</b> (1분 동안 말할 수 있게 4~6문장)</p><ol>' + f.frame.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol></div>' +
+        '<div class="fin-say" hidden>' + img('timer', 'fin-ico') + '<p><b>1분 말하기</b> 노트를 보며 소리 내어 말해요. 1분이 지나면 저절로 멈춰요.</p><div class="fin-rec"></div></div>';
       function pick(i) {
         fin.sit = i;
         Array.prototype.forEach.call(host.querySelectorAll('.situation'), function (b) {
