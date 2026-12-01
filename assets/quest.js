@@ -1,4 +1,5 @@
-// This week's two books, the reading mission, and the shelf that opens once the report photo is in.
+// This week's two books, the reading mission (book activities and a notebook photo for Simon, a drawn report for
+// Sophia), and the shelf that opens once the photo is in.
 // Everything Simon does here stays on this iPad (localStorage + IndexedDB); the guardian's GitHub link
 // is what tells the weekly job (.claude/skills/weekly-books) that the book is finished.
 (function () {
@@ -196,7 +197,7 @@
     var locked = name === 'read' || name === 'pack';
     zone.classList.toggle('is-locked', locked);
     $('[data-lock]', zone).hidden = !locked;
-    $('[data-lock]', zone).textContent = name === 'pack' ? '카드를 받으면 책장이 열려요' : '독후감을 넣으면 책장이 열려요';
+    $('[data-lock]', zone).textContent = name === 'pack' ? '카드를 받으면 책장이 열려요' : (KID.young ? '독후감을 넣으면 책장이 열려요' : '활동과 노트 사진을 마치면 책장이 열려요');
   }
 
   function bookBy(slug) {
@@ -259,6 +260,30 @@
     return lines.join('\n') + '\n';
   }
 
+  // Simon's books get per-book activities (assets/activities.js) and a notebook finale instead of a written report.
+  // They are made after the book is chosen; until then the activity step says they are on the way.
+  var ACTS = window.BookActivities;
+  function actFlow() { return !KID.young && !!ACTS; }
+  function actProgress() { return ACTS ? ACTS.progress(state.pick, state.acts) : { done: 0, total: 0 }; }
+  function renderActs(b) {
+    var on = actFlow();
+    $('.mission [data-step=act]').hidden = !on;
+    $('.mission [data-step=write]').hidden = on;
+    $('.mission [data-step=talk]').hidden = on;
+    $('[data-finale]').hidden = !on;
+    if (!on) return;
+    state.acts = state.acts || {}; state.finale = state.finale || {};
+    var has = !!ACTS.get(b.slug);
+    $('[data-acts-note]').textContent = has
+      ? '카드를 톡톡 붙여 책 내용을 정리하고, 정리한 것을 내 목소리로 말해 녹음해요. 녹음은 이 iPad에만 저장돼요.'
+      : '「' + b.title + '」에 맞는 활동을 만들고 있어요. 보호자: Claude에게 "' + b.title + ' 활동 만들어"라고 말해 주세요. 그동안 책을 읽어요!';
+    ACTS.mount($('[data-acts]'), b.slug, state.acts, function () { save(); syncSteps(); });
+    $('[data-photo-title]').textContent = '나만의 문장 정리';
+    $('[data-photo-text]').textContent = has ? '마지막 활동이에요. 고른 상황에서 쓸 문장을 진짜 노트에 쓰고, 사진을 찍어 올려요. 사진은 이 iPad에만 저장돼요.' : '책 속 활동이 준비되면 함께 열려요.';
+    ACTS.mountFinale($('[data-finale]'), b.slug, state.finale, function () { save(); syncSteps(); });
+    $('.file-btn').firstChild.textContent = '노트 사진 찍기';
+  }
+
   var photoUrl = null;
   function renderRead() {
     var b = state.pickBook;
@@ -287,7 +312,9 @@
       wireBook(stageWrap);
     }
     $('[data-read-title]').textContent = b.title + ' 읽는 중';
-    $('[data-read-sub]').textContent = b.card ? '퀘스트 네 개를 깨면 ' + BookCard.series(b) + ' 팩을 뜯어 ' + BookCard.cardName(b) + ' 카드를 받아요.' : '다 읽고 독후감을 쓰면 책장으로 가요.';
+    renderActs(b);
+    var qn = actFlow() ? (actProgress().total ? '퀘스트 ' + (actProgress().total + 2) + '개를' : '퀘스트를 다') : '퀘스트 네 개를';
+    $('[data-read-sub]').textContent = b.card ? qn + ' 깨면 ' + BookCard.series(b) + ' 팩을 뜯어 ' + BookCard.cardName(b) + ' 카드를 받아요.' : '다 읽고 독후감을 쓰면 책장으로 가요.';
     var goal = $('[data-read-pack]');
     goal.parentNode.hidden = !b.card;
     if (b.card) fillPack(goal, b, ['아직 못 열어요!', '독후감을 쓰면 열려요!', (b.card.rarity_label || (b.card.rarity === 'SR' ? '슈퍼 레어' : '레어')) + ' 카드가 들어 있어요!']);
@@ -298,6 +325,20 @@
 
   function syncSteps() {
     var li = function (s) { return $('.mission [data-step=' + s + ']'); };
+    if (actFlow()) {
+      var pr = actProgress(), all = pr.total > 0 && pr.done >= pr.total;
+      li('act').classList.toggle('is-done', all);
+      li('photo').classList.toggle('is-done', !!state.photo);
+      li('photo').classList.toggle('is-locked', !pr.total);
+      $('.file-btn').classList.toggle('is-off', !pr.total);
+      $('[data-shelve]').disabled = !(all && state.photo);
+      $('[data-repick-wrap]').hidden = !!state.photo || pr.done > 0;
+      var tot = (pr.total || 5) + 2, got = pr.done + (state.photo ? 1 : 0);
+      $('[data-xp-fill]').style.width = (got / tot * 100) + '%';
+      $('[data-xp-text]').textContent = got + '/' + tot;
+      $('.mission [data-step=shelve] p').textContent = all && state.photo ? '다 했어요! 책장에 꽂아요.' : '책 속 활동을 모두 하고 노트 사진을 넣으면 책이 내 책장으로 가요.';
+      return;
+    }
     li('write').classList.toggle('is-done', !!state.written || !!state.photo);
     li('photo').classList.toggle('is-done', !!state.photo);
     li('talk').classList.toggle('is-locked', !state.photo);
@@ -789,7 +830,7 @@
       navigator.share({ files: [file], text: $('[data-prompt]').textContent, title: state.pickBook.title + ' 독후감' }).catch(function () { /* closed */ });
       state.talked = true; save(); syncSteps();
     }
-    if (t.hasAttribute('data-shelve') && state.photo) {
+    if (t.hasAttribute('data-shelve') && state.photo && !t.disabled) {
       var pb = state.pickBook;
       state.history.push({ slug: pb.slug, title: pb.title, author: pb.author, genre: pb.genre, pages: pb.pages, about: pb.about, isbn: pb.isbn,
         cover: pb.cover, buddy: pb.buddy, buddy_art: pb.buddy_art, book_type: pb.book_type, size_mm: pb.size_mm,
