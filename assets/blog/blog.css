@@ -244,12 +244,12 @@ svg{width:1em;height:1em;flex:none}
 .voice-go{flex:none;display:grid;place-items:center;width:2.6rem;height:2.6rem;border:0;border-radius:50%;background:var(--brand);color:#fff;cursor:pointer;box-shadow:0 6px 16px -8px var(--brand-2);transition:transform .15s}
 .voice-go:active{transform:scale(.92)}.voice-go svg{width:1.15rem;height:1.15rem;fill:currentColor}.voice-go .i-pause,.voice.on .voice-go .i-play{display:none}.voice.on .voice-go .i-pause{display:block}
 .voice.loading .voice-go{animation:v-pulse .9s ease-in-out infinite}@keyframes v-pulse{50%{opacity:.55}}
-.voice-bars{flex:1;display:flex;align-items:center;justify-content:space-between;gap:2px;height:1.9rem;cursor:pointer}
+.voice-bars{flex:1;min-width:0;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:2px;height:1.9rem;cursor:pointer}
 .voice-bars i{flex:0 0 3px;border-radius:2px;background:color-mix(in srgb,var(--brand) 28%,#fff);transition:background .2s}.voice-bars i.on{background:var(--brand)}
 .voice-len{flex:none;min-width:2.6rem;text-align:right;font-size:.8rem;font-weight:700;color:var(--brand-2);font-variant-numeric:tabular-nums}
 .voice.gone{opacity:.5;pointer-events:none}
 .ph.entry-pic{float:right;width:7.5rem;min-height:0;aspect-ratio:1;margin:.1rem 0 .7rem 1rem;border-radius:1.1rem;box-shadow:0 10px 24px -16px #0006}.entry-body::after{content:"";display:block;clear:both}
-@media (max-width:560px){.ph.entry-pic{width:5.6rem;border-radius:.9rem;margin-left:.8rem}}
+@media (max-width:560px){.ph.entry-pic{width:5.6rem;border-radius:.9rem;margin-left:.8rem}.voice-note{clear:right}}
 .entry p.voice-text{margin:.6rem 0 0;padding:.1rem 0 .1rem .9rem;border-left:3px solid color-mix(in srgb,var(--brand) 35%,transparent)}
 .voice-file{display:inline-block;margin:.45rem 0 0 .9rem;font-size:.85rem;font-weight:700;color:var(--brand-2);text-decoration:underline;text-underline-offset:3px}.voice-file.gone{opacity:.5;pointer-events:none}
 @media (max-width:560px){#entries{--stub:3.1rem}.entry .when{width:2.6rem;border-radius:.8rem}.entry .when b{font-size:1.25rem}.entry-body{padding:1rem 1rem 1.1rem}.entry h2{font-size:1.2rem}}
