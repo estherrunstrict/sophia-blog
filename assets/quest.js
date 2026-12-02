@@ -71,6 +71,23 @@
     Object.keys(extra || {}).forEach(function (k) { s[k] = extra[k]; });
     return s;
   }
+  // Cards from packs opened before the binder was kept safe: put every opened pack's cards back (once per book).
+  (function () {
+    if (TRIAL) return;
+    state.binder = state.binder || {};
+    var changed = false;
+    state.history.forEach(function (h) {
+      if (!h.opened || !h.pulls || !h.pulls.length || h.binned) return;
+      var all = h.pulls.every(function (e) { return state.binder[e.id + (e.rev ? ':r' : '')]; });
+      if (!all) h.pulls.forEach(function (e) {
+        var k = e.id + (e.rev ? ':r' : '');
+        var b = state.binder[k] || (state.binder[k] = { id: e.id, name: e.name, code: e.code, rev: !!e.rev, book: !!e.book, label: e.label, img: e.img, big: e.big, game: e.game, n: 0 });
+        b.n++;
+      });
+      h.binned = true; changed = true;
+    });
+    if (changed) store();
+  })();
   // Books finished before activity answers were kept in the shelf record: take them from the mission state.
   (function () {
     var h = state.history[state.history.length - 1];
@@ -961,7 +978,7 @@
     if (t.hasAttribute('data-collect')) {
       var lh = state.history[state.history.length - 1];
       if (lh) {
-        lh.opened = true;
+        lh.opened = true; lh.binned = true;
         // Every card from the pack goes into the binder; the same card again only adds to its count.
         (lh.pulls || []).forEach(function (e) {
           state.binder = state.binder || {};
