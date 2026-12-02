@@ -14,10 +14,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-  <link rel="stylesheet" href="/assets/style.css?v=1796210649">
+  <link rel="stylesheet" href="/assets/style.css?v=1796211127">
   <link rel="icon" href="/assets/blog/art/sophia-icon-180.png">
-  <script>window.KID = {"key":"sophia","name":"소피아","ni":"소피아가","en":"Sophia","theme":"#7c4de8","theme_2":"#5a2fc4","glow":"#b49bff","img":"/assets/img/sophia/","card_back":"/assets/img/sophia/card-back.webp","cards":"진짜 디즈니 프린세스 카드","young":true,"math":"http://192.168.68.72:3141/math/upload?student=sophia","cloud":"https://script.google.com/macros/s/AKfycby02CULZr-7VjwMJreI7-AkoubIDPNDzM_LhnAolkLRF7MrMgI9kaySGNGzfHfO5HW6/exec","books_dir":"_kids/sophia/_books","ahead":1,"icon":"/assets/blog/art/sophia-icon-180.png"};</script>
-  <script src="/assets/blog/gate.js?v=1796210649"></script>
+  <script>window.KID = {"key":"sophia","name":"소피아","ni":"소피아가","en":"Sophia","theme":"#7c4de8","theme_2":"#5a2fc4","glow":"#b49bff","img":"/assets/img/sophia/","card_back":"/assets/img/sophia/card-back.webp","cards":"진짜 디즈니 프린세스 카드","young":true,"math":"http://192.168.68.72:3141/math/upload?student=sophia","cloud":"https://script.google.com/macros/s/AKfycby02CULZr-7VjwMJreI7-AkoubIDPNDzM_LhnAolkLRF7MrMgI9kaySGNGzfHfO5HW6/exec","books_dir":"_kids/sophia/_books","ahead":1,"icon":"/assets/blog/art/sophia-icon-180.png"}; window.BUILD = 1796211127;</script>
+  <script src="/assets/blog/gate.js?v=1796211127"></script>
 </head>
 <body data-kid="sophia" style="--kid:#7c4de8;--kid-2:#5a2fc4;--kid-glow:#b49bff">
   <a class="skip" href="#main">본문으로 건너뛰기</a>
@@ -193,14 +193,29 @@
 </main>
   <footer class="foot"><span>© 2026 Sophia · <a href="/">Home</a> · 한 주에 한 권, 소피아의 책</span></footer>
   <script>document.addEventListener('click',function(e){if(!e.target.closest('[data-lock-reading]'))return;try{localStorage.removeItem('blog-key')}catch(x){}location.href='/';});</script>
-  <script src="/assets/readcheck.js?v=1796210649" defer></script>
-  <script src="/assets/structure.js?v=1796210649" defer></script>
-  <script src="/assets/card.js?v=1796210649" defer></script>
-  <script src="/assets/pack.js?v=1796210649" defer></script>
-  <script src="/assets/cloud.js?v=1796210649" defer></script>
-  <script src="/assets/nextbooks.js?v=1796210649" defer></script>
-  <script src="/assets/activities.js?v=1796210649" defer></script>
-  <script src="/assets/quest.js?v=1796210649" defer></script>
+  <script>
+  // A home-screen app can keep showing an old copy of the page: when a newer site is out, load it (once per new build).
+  (function () {
+    function check() {
+      fetch('/assets/build.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
+        var v = parseInt(t, 10);
+        if (!(v > window.BUILD)) return;
+        try { if (sessionStorage.getItem('build-reload') === String(v)) return; sessionStorage.setItem('build-reload', String(v)); } catch (e) { /* reload anyway */ }
+        location.reload();
+      }).catch(function () { /* offline */ });
+    }
+    check();
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') check(); });
+  })();
+  </script>
+  <script src="/assets/readcheck.js?v=1796211127" defer></script>
+  <script src="/assets/structure.js?v=1796211127" defer></script>
+  <script src="/assets/card.js?v=1796211127" defer></script>
+  <script src="/assets/pack.js?v=1796211127" defer></script>
+  <script src="/assets/cloud.js?v=1796211127" defer></script>
+  <script src="/assets/nextbooks.js?v=1796211127" defer></script>
+  <script src="/assets/activities.js?v=1796211127" defer></script>
+  <script src="/assets/quest.js?v=1796211127" defer></script>
   
 </body>
 </html>
