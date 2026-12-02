@@ -356,7 +356,7 @@
     if (b.card) fillPack(goal, b, ['아직 못 열어요!', '독후감을 쓰면 열려요!', (b.card.rarity_label || (b.card.rarity === 'SR' ? '슈퍼 레어' : '레어')) + ' 카드가 들어 있어요!']);
     $('[data-prompt]').textContent = promptFor(b);
     syncSteps();
-    if (state.photo) getPhoto(b.slug).then(function (blob) { if (blob) showPhoto(blob); });
+    if (state.photo) media(b.slug, 'notebook', function () { return getPhoto(b.slug); }).then(function (blob) { if (blob) showPhoto(blob); });
   }
 
   function syncSteps() {
@@ -667,17 +667,13 @@
       if (server.some(function (s) { return s.slug === h.slug || s.title === h.title; })) return;
       if (h.card && !h.opened) return;
       var li = document.createElement('li'); li.className = 'local'; li.setAttribute('data-slug', h.slug); li.tabIndex = 0; li.setAttribute('role', 'button');
-      if (h.card && window.BookCard) {
-        li.classList.add('has-card');
-        li.innerHTML = '<span class="slot card-slot"></span><span class="no"></span><span class="name"></span>';
-        $('.card-slot', li).append(BookCard.make(h, DATA.cardTotal, DATA.base, true));
-        $('.name', li).textContent = h.title;
-        dex.append(li);
-        return;
-      }
-      li.innerHTML = '<span class="slot"><img class="mini-cover" alt=""><img class="mini-buddy" alt=""></span><span class="no"></span><span class="name"></span>';
+      // The book itself stands on the shelf; its card peeks out behind it.
+      var cardPic = h.card && (h.card.image_small || h.card.image);
+      li.innerHTML = '<span class="slot"><img class="mini-cover" alt=""><img class="' + (cardPic ? 'mini-card' : 'mini-buddy') + '" alt=""></span><span class="no"></span><span class="name"></span>';
       $('.mini-cover', li).src = DATA.base + h.cover;
-      if (h.buddy_art) $('.mini-buddy', li).src = DATA.base + h.buddy_art; else $('.mini-buddy', li).remove();
+      var side = $('.mini-card, .mini-buddy', li);
+      if (cardPic) { side.referrerPolicy = 'no-referrer'; side.src = cardPic; }
+      else if (h.buddy_art) side.src = DATA.base + h.buddy_art; else side.remove();
       $('.name', li).textContent = h.title;
       dex.append(li);
     });
@@ -868,8 +864,26 @@
     });
     return changed;
   }
+  // The current mission (which book is being read and how far) follows the device that is furthest along:
+  // a book still being read beats one already on the shelf, then the later pick, then the later change.
+  var MISSION = ['week', 'pick', 'pickBook', 'pickedAt', 'acts', 'finale', 'photo', 'written', 'talked', 'doneAt', 'next'];
+  function rank(s) {
+    if (!s) return [-1, '', 0];
+    var open = s.pick && !state.history.some(function (h) { return h.slug === s.pick; }) ? 1 : 0;
+    return [open, s.pickedAt || '', s.updatedAt || 0];
+  }
+  function ahead(a, b) { for (var i = 0; i < 3; i++) { if (a[i] > b[i]) return true; if (a[i] < b[i]) return false; } return false; }
+  function adoptMission(remote) {
+    if (TRIAL || !remote || !ahead(rank(remote), rank(state))) return false;
+    MISSION.forEach(function (k) { if (remote[k] !== undefined) state[k] = remote[k]; else delete state[k]; });
+    state.updatedAt = remote.updatedAt;
+    if (remote.next) { try { localStorage.setItem('readcheck:next:v1', JSON.stringify(remote.next)); } catch (e) { /* private mode */ } }
+    store();
+    return true;
+  }
   function sync() {
     if (TRIAL || !CLOUD || !CLOUD.on()) return;
+    try { state.next = JSON.parse(localStorage.getItem('readcheck:next:v1') || 'null') || undefined; } catch (e) { /* none */ }
     if (syncing) { again = true; return; }
     syncing = true;
     var slugs = state.history.map(function (h) { return h.slug; });
@@ -881,7 +895,12 @@
       p = p.then(function () { return CLOUD.pushCards(cardList(h)); }).then(function () { ups(h.slug).cards = 1; }).catch(function () { /* next time */ });
     });
     p.then(function () { return CLOUD.pushState(state); })
-      .then(function (j) { if (absorb(j && j.state)) { renderShelf(); trainer(); } store(); })
+      .then(function (j) {
+        var r = j && j.state;
+        if (absorb(r)) { renderShelf(); trainer(); }
+        if (adoptMission(r)) { location.reload(); return; }
+        store();
+      })
       .catch(function () { /* offline: try again on the next change */ })
       .then(function () { syncing = false; if (again) { again = false; later(); } });
   }
@@ -1086,6 +1105,11 @@
   });
   // Pull what other devices saved, then copy anything new from this one.
   if (!TRIAL && CLOUD && CLOUD.on()) {
-    CLOUD.pull().then(function (p) { if (p && absorb(p.state)) { store(); renderShelf(); trainer(); } sync(); });
+    CLOUD.pull().then(function (p) {
+      var r = p && p.state;
+      if (absorb(r)) { store(); renderShelf(); trainer(); }
+      if (adoptMission(r)) { location.reload(); return; }
+      sync();
+    });
   }
 })();
