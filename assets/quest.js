@@ -64,10 +64,17 @@
       week: weekly.proposed, pickedAt: today, doneAt: today, trial: true }] };
   }
   function store() { if (TRIAL) return; try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* private mode: works until reload */ } }
-  function save() { if (TRIAL) return; state.updatedAt = Date.now(); store(); later(); }
+  function save() {
+    if (TRIAL) return;
+    if (state.pick && (state.acts || state.finale)) {
+      state.actsBy = state.actsBy || {};
+      state.actsBy[state.pick] = { acts: state.acts || {}, finale: state.finale || {} };
+    }
+    state.updatedAt = Date.now(); store(); later();
+  }
   // A new week or a new book starts a fresh mission but keeps the shelf, the card binder and what was uploaded.
   function fresh(extra) {
-    var s = { history: state.history, binder: state.binder || {}, up: state.up || {}, week: weekly.proposed };
+    var s = { history: state.history, binder: state.binder || {}, up: state.up || {}, actsBy: state.actsBy || {}, week: weekly.proposed };
     Object.keys(extra || {}).forEach(function (k) { s[k] = extra[k]; });
     return s;
   }
@@ -94,6 +101,24 @@
     if (!TRIAL && h && !h.acts && state.pick === h.slug && (state.acts || state.finale)) {
       h.acts = state.acts || {}; h.finale = state.finale || {}; h.photo = !!state.photo; store();
     }
+    // A book can only go on the shelf after every board is finished, and a card only sticks in its right slot,
+    // so a shelved book whose answers were lost (or kept per book in actsBy) gets them back.
+    var BA = window.BookActivities, changed = false;
+    state.history.forEach(function (x) {
+      if (TRIAL || x.trial || (x.acts && Object.keys(x.acts).some(function (k) { return x.acts[k] && Object.keys(x.acts[k].placed || {}).length; }))) return;
+      var kept = state.actsBy && state.actsBy[x.slug];
+      if (kept && Object.keys(kept.acts || {}).length) { x.acts = kept.acts; if (!x.finale || x.finale.sit == null) x.finale = kept.finale || x.finale || {}; changed = true; return; }
+      var d = BA && BA.get(x.slug);
+      if (!d || !x.doneAt) return;
+      x.acts = {};
+      d.activities.forEach(function (a) {
+        var st = { placed: {}, out: {}, voice: true, restored: true };
+        a.chips.forEach(function (c, i) { if (c.to) st.placed[i] = c.to; else st.out[i] = true; });
+        x.acts[a.id] = st;
+      });
+      changed = true;
+    });
+    if (changed) store();
   })();
 
   // ---------- report photo in IndexedDB ----------
@@ -945,7 +970,7 @@
           var got = Object.keys(placed).filter(function (ci) { return placed[ci] === s.id; }).map(function (ci) { return a.chips[ci] ? a.chips[ci].text : ''; });
           return '<li><b>' + esc(s.label) + '</b><span>' + (got.length ? got.map(esc).join('<br>') : '<i>비어 있어요</i>') + '</span></li>';
         }).join('');
-        return '<article class="rv-act"><h4>' + esc(a.title) + '</h4><ul>' + rows + '</ul><p class="rv-q">' + esc(a.record) + '</p><div class="rv-audio" data-voice="' + esc(a.id) + '"></div></article>';
+        return '<article class="rv-act"><h4>' + esc(a.title) + (st.restored ? ' <small class="rv-restored">다 맞힌 답으로 복원했어요</small>' : '') + '</h4><ul>' + rows + '</ul><p class="rv-q">' + esc(a.record) + '</p><div class="rv-audio" data-voice="' + esc(a.id) + '"></div></article>';
       }).join('') + '</section>';
     }
     if (h.pulls && h.pulls.length) html += '<section class="rv-sec"><h3>팩에서 나온 카드</h3><div class="rv-pulls"></div><p><a class="linkish" href="' + DATA.base + '/reading/cards/">내 카드 모두 보기</a></p></section>';

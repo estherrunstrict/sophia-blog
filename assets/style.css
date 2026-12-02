@@ -1100,3 +1100,4 @@ html.sheet-open{overflow:hidden}
 .dex .slot img.mini-card{position:absolute;width:40%;right:5%;top:7%;border-radius:5px;transform:rotate(9deg);box-shadow:0 6px 14px rgba(31,42,92,.25)}
 .dex .slot img.mini-cover{position:relative;z-index:1}
 .dex li a:hover .mini-card,.dex li.local:hover .mini-card{transform:rotate(14deg) translateY(-4px);transition:transform .25s}
+.rv-restored{font-size:12px;font-weight:600;color:var(--muted);margin-left:.4em}
