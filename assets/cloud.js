@@ -40,6 +40,18 @@
   var pulled = null, cache = {};
   window.Cloud = {
     on: on,
+    hasUrl: function () { return !!URL_; },
+    // Saves the key on this device (for the home-screen app, which a link cannot reach) after checking it.
+    connect: function (k) {
+      k = String(k || '').trim();
+      if (!URL_ || !/^[A-Za-z0-9]{16,}$/.test(k)) return Promise.reject(new Error('key'));
+      try { localStorage.setItem(LS, k); } catch (e) { return Promise.reject(e); }
+      pulled = null;
+      return call({ action: 'pull' }).then(function (j) { pulled = Promise.resolve(j); return j; }, function (err) {
+        try { localStorage.removeItem(LS); } catch (e) { /* nothing to undo */ }
+        throw err;
+      });
+    },
     // Everything saved so far: {state, files: {path: {id, mime}}, cards: {id: {id}}}. Once per page.
     pull: function (fresh) {
       if (!on()) return Promise.resolve(null);

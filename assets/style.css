@@ -1092,3 +1092,6 @@ html.sheet-open{overflow:hidden}
 .mc-cap{display:flex;flex-direction:column;align-items:center;gap:2px;margin:0;color:#fff;font-size:15px}
 .mc-cap b{font-size:19px}
 @media(max-width:560px){.mc-grid{grid-template-columns:repeat(auto-fill,minmax(92px,1fr))}}
+
+.cloud-line{margin:6px 0 0;font-size:14px;opacity:.8}
+.cloud-line [data-cloud-ok]{color:#1d7a46;font-weight:700}

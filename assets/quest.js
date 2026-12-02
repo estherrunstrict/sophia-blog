@@ -1041,6 +1041,29 @@
   decide();
   renderShelf();
   trainer();
+  // The guardian connects this device (or the home-screen app, which a setup link cannot reach) by pasting the key.
+  function cloudLine() {
+    var line = $('[data-cloud-line]');
+    if (!line || !CLOUD || !CLOUD.hasUrl() || TRIAL) return;
+    line.hidden = false;
+    $('[data-cloud-connect]', line).hidden = CLOUD.on();
+    $('[data-cloud-ok]', line).hidden = !CLOUD.on();
+  }
+  cloudLine();
+  var connectBtn = $('[data-cloud-connect]');
+  if (connectBtn) connectBtn.addEventListener('click', function () {
+    var k = window.prompt('보호자: 드라이브 키를 붙여 넣어 주세요');
+    if (!k) return;
+    var msg = $('[data-cloud-msg]');
+    msg.textContent = ' 확인하고 있어요…';
+    CLOUD.connect(k).then(function (p) {
+      msg.textContent = ' 연결했어요! 이 화면을 1분쯤 열어 두면 기록이 드라이브로 가요.';
+      cloudLine();
+      if (absorb(p && p.state)) { store(); renderShelf(); trainer(); }
+      if (state.pick && !state.doneAt && state.pickBook) renderActs(state.pickBook);
+      sync();
+    }, function () { msg.textContent = ' 키가 맞지 않아요. 다시 확인해 주세요.'; });
+  });
   // Pull what other devices saved, then copy anything new from this one.
   if (!TRIAL && CLOUD && CLOUD.on()) {
     CLOUD.pull().then(function (p) { if (p && absorb(p.state)) { store(); renderShelf(); trainer(); } sync(); });
