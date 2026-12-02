@@ -227,7 +227,9 @@
   function show(name) {
     Object.keys(views).forEach(function (k) { views[k].hidden = k !== name; });
     var zone = document.getElementById('shelf');
-    var locked = name === 'read' || name === 'pack';
+    // The shelf stays open once a book is on it; only an empty shelf waits for the first finished book.
+    var hasBook = (DATA.shelf || []).length > 0 || state.history.some(function (h) { return !h.trial && (h.opened || !h.card); });
+    var locked = (name === 'read' || name === 'pack') && !hasBook;
     zone.classList.toggle('is-locked', locked);
     $('[data-lock]', zone).hidden = !locked;
     $('[data-lock]', zone).textContent = name === 'pack' ? '카드를 받으면 책장이 열려요' : (KID.young ? '독후감을 넣으면 책장이 열려요' : '활동과 노트 사진을 마치면 책장이 열려요');
@@ -663,6 +665,7 @@
     var server = DATA.shelf || [];
     state.history.forEach(function (h) {
       if (server.some(function (s) { return s.slug === h.slug || s.title === h.title; })) return;
+      if (h.card && !h.opened) return;
       var li = document.createElement('li'); li.className = 'local'; li.setAttribute('data-slug', h.slug); li.tabIndex = 0; li.setAttribute('role', 'button');
       if (h.card && window.BookCard) {
         li.classList.add('has-card');
