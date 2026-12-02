@@ -1045,3 +1045,50 @@ html.sheet-open{overflow:hidden}
 .fin-frame,.fin-say{position:relative;padding-right:84px}
 .fin-ico{position:absolute;right:10px;top:10px;width:64px;height:64px}
 .msg-ico{display:inline-block;width:34px;height:34px;vertical-align:middle;margin:-6px 2px 0 0}
+
+/* ---------- a finished book's record (assets/quest.js openRecord) ---------- */
+.rv-sheet .act-panel{max-width:920px}
+.rv-top{display:grid;grid-template-columns:minmax(160px,240px) 1fr;gap:22px;align-items:start;margin:8px 0 18px}
+.rv-top .rv-card .tcard{width:100%}
+.rv-photo{margin:0;display:flex;flex-direction:column;gap:8px}
+.rv-photo figcaption{font-weight:800}
+.rv-photo img{width:100%;max-height:70vh;object-fit:contain;border-radius:14px;background:#f3f4f8;box-shadow:0 2px 10px rgba(10,20,50,.15)}
+.rv-wait{margin:0;padding:28px 16px;border:2px dashed #c9d1e6;border-radius:14px;text-align:center;opacity:.8}
+.rv-sec{margin:18px 0;padding-top:14px;border-top:1px solid #0000001a}
+.rv-sec h3{margin:0 0 10px;font-size:19px}
+.rv-sit{margin:0 0 10px;font-size:16px;line-height:1.5}
+.rv-act{margin:0 0 14px;padding:14px 16px;border-radius:16px;background:#f6f7fb}
+.rv-act h4{margin:0 0 8px;font-size:17px}
+.rv-act ul{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+.rv-act li{display:grid;grid-template-columns:minmax(90px,170px) 1fr;gap:10px;font-size:15px;line-height:1.45}
+.rv-act li b{color:var(--kid,#2747f5)}
+.rv-act li i{opacity:.55}
+.rv-q{margin:10px 0 6px;font-size:14px;opacity:.75}
+.rv-audio audio{width:100%;max-width:420px}
+.rv-none{font-size:14px;opacity:.6}
+.rv-pulls{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.rv-more,.rv-note{margin:14px 0 0;font-size:14px}
+.rv-note{opacity:.7}
+.dex li.local{cursor:pointer}
+@media(max-width:620px){.rv-top{grid-template-columns:1fr}.rv-top .rv-card{max-width:220px;margin:0 auto}.rv-act li{grid-template-columns:1fr;gap:2px}}
+
+/* ---------- 내 카드 (reading-cards.html) ---------- */
+.mycards{max-width:1100px;margin:0 auto;padding:24px 16px 48px;text-align:center}
+.mycards .q-title{font-size:clamp(32px,5vw,48px);margin:8px 0}
+.mc-stats{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:14px 0 8px}
+.mc-stats span{padding:8px 16px;border-radius:999px;background:#fff;box-shadow:inset 0 0 0 1px #0000001a;font-size:15px}
+.mc-stats b{font-size:20px;margin-right:2px;color:var(--kid,#2747f5)}
+.mc-group{margin-top:28px;text-align:left}
+.mc-group h2{font-size:21px;margin:0 0 12px}
+.mc-group h2 small{font-size:14px;opacity:.6;margin-left:.3em}
+.mc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:16px 12px;margin:0;padding:0;list-style:none}
+.mc-card{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;padding:6px;border:0;border-radius:12px;background:none;font:inherit;cursor:pointer}
+.mc-card:hover,.mc-card:focus-visible{background:#ffffffb3}
+.mc-card .rmini{width:100%;max-width:130px;animation:none}
+.mc-name{font-size:13px;line-height:1.3;text-align:center}
+.mc-overlay{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;background:rgba(12,16,40,.82);--cw:min(340px,78vw)}
+.mc-overlay .rcard{width:var(--cw);cursor:pointer}
+.mc-overlay .act-close{position:absolute;top:16px;right:16px;color:#fff;background:rgba(255,255,255,.15)}
+.mc-cap{display:flex;flex-direction:column;align-items:center;gap:2px;margin:0;color:#fff;font-size:15px}
+.mc-cap b{font-size:19px}
+@media(max-width:560px){.mc-grid{grid-template-columns:repeat(auto-fill,minmax(92px,1fr))}}

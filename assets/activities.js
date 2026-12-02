@@ -1,7 +1,7 @@
 // Book activities on the reading page: per-book boards Simon fills by touch (tap a card, tap where it goes),
 // a voice recording after each board, and the closing step: a situation, my own sentences in a real notebook,
 // a one-minute talk. The boards come from _data/activities/<slug>.yml, made after the book is chosen
-// (.claude/skills/book-activities). Recordings stay on this iPad (IndexedDB "book-voice").
+// (.claude/skills/book-activities). Recordings are kept on this iPad (IndexedDB "book-voice"); assets/quest.js copies them to Google Drive.
 (function () {
   'use strict';
   var dataEl = document.getElementById('activities-data');
@@ -251,6 +251,7 @@
 
   // ---------- public ----------
   window.BookActivities = {
+    voice: getVoice,
     get: function (slug) { var d = ALL[slug]; return d && d.activities && d.activities.length ? d : null; },
     progress: function (slug, acts) {
       var d = this.get(slug); if (!d) return { done: 0, total: 0 };

@@ -1,7 +1,9 @@
 // This week's two books, the reading mission (book activities and a notebook photo for Simon, a drawn report for
 // Sophia), and the shelf that opens once the photo is in.
-// Everything Simon does here stays on this iPad (localStorage + IndexedDB); the guardian's GitHub link
-// is what tells the weekly job (.claude/skills/weekly-books) that the book is finished.
+// Everything is kept on the iPad (localStorage + IndexedDB) and, when this device has the cloud key, copied to
+// Google Drive through assets/cloud.js: progress, the notebook photo, recordings and every card picture. A finished
+// book opens its record (card, photo, activity answers, recordings) from the shelf on any device.
+// The guardian's GitHub link is still what tells the weekly job (.claude/skills/weekly-books) that the book is finished.
 (function () {
   'use strict';
 
@@ -61,7 +63,21 @@
       cover: tb.cover, book_type: tb.book_type, size_mm: tb.size_mm, power: tb.power, card: tb.card, opened: !tb.card,
       week: weekly.proposed, pickedAt: today, doneAt: today, trial: true }] };
   }
-  function save() { if (TRIAL) return; try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* private mode: works until reload */ } }
+  function store() { if (TRIAL) return; try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* private mode: works until reload */ } }
+  function save() { if (TRIAL) return; state.updatedAt = Date.now(); store(); later(); }
+  // A new week or a new book starts a fresh mission but keeps the shelf, the card binder and what was uploaded.
+  function fresh(extra) {
+    var s = { history: state.history, binder: state.binder || {}, up: state.up || {}, week: weekly.proposed };
+    Object.keys(extra || {}).forEach(function (k) { s[k] = extra[k]; });
+    return s;
+  }
+  // Books finished before activity answers were kept in the shelf record: take them from the mission state.
+  (function () {
+    var h = state.history[state.history.length - 1];
+    if (!TRIAL && h && !h.acts && state.pick === h.slug && (state.acts || state.finale)) {
+      h.acts = state.acts || {}; h.finale = state.finale || {}; h.photo = !!state.photo; store();
+    }
+  })();
 
   // ---------- report photo in IndexedDB ----------
   function db() {
@@ -265,6 +281,7 @@
   var ACTS = window.BookActivities;
   function actFlow() { return !KID.young && !!ACTS; }
   function actProgress() { return ACTS ? ACTS.progress(state.pick, state.acts) : { done: 0, total: 0 }; }
+  function where(what) { return what + (hasFinal(what) ? '은' : '는') + (window.Cloud && Cloud.on() ? ' 이 iPad와 보호자의 구글 드라이브에 저장돼요.' : ' 이 iPad에 저장돼요.'); }
   function renderActs(b) {
     var on = actFlow();
     $('.mission [data-step=act]').hidden = !on;
@@ -275,11 +292,11 @@
     state.acts = state.acts || {}; state.finale = state.finale || {};
     var has = !!ACTS.get(b.slug);
     $('[data-acts-note]').textContent = has
-      ? '카드를 톡톡 붙여 책 내용을 정리하고, 정리한 것을 내 목소리로 말해 녹음해요. 녹음은 이 iPad에만 저장돼요.'
+      ? '카드를 톡톡 붙여 책 내용을 정리하고, 정리한 것을 내 목소리로 말해 녹음해요. ' + where('녹음')
       : '「' + b.title + '」에 맞는 활동을 만들고 있어요. 보호자: Claude에게 "' + b.title + ' 활동 만들어"라고 말해 주세요. 그동안 책을 읽어요!';
     ACTS.mount($('[data-acts]'), b.slug, state.acts, function () { save(); syncSteps(); });
     $('[data-photo-title]').textContent = '나만의 문장 정리';
-    $('[data-photo-text]').textContent = has ? '마지막 활동이에요. 고른 상황에서 쓸 문장을 진짜 노트에 쓰고, 사진을 찍어 올려요. 사진은 이 iPad에만 저장돼요.' : '책 속 활동이 준비되면 함께 열려요.';
+    $('[data-photo-text]').textContent = has ? '마지막 활동이에요. 고른 상황에서 쓸 문장을 진짜 노트에 쓰고, 사진을 찍어 올려요. ' + where('사진') : '책 속 활동이 준비되면 함께 열려요.';
     ACTS.mountFinale($('[data-finale]'), b.slug, state.finale, function () { save(); syncSteps(); });
     $('.file-btn').firstChild.textContent = '노트 사진 찍기';
   }
@@ -629,7 +646,7 @@
     var server = DATA.shelf || [];
     state.history.forEach(function (h) {
       if (server.some(function (s) { return s.slug === h.slug || s.title === h.title; })) return;
-      var li = document.createElement('li'); li.className = 'local';
+      var li = document.createElement('li'); li.className = 'local'; li.setAttribute('data-slug', h.slug); li.tabIndex = 0; li.setAttribute('role', 'button');
       if (h.card && window.BookCard) {
         li.classList.add('has-card');
         li.innerHTML = '<span class="slot card-slot"></span><span class="no"></span><span class="name"></span>';
@@ -676,7 +693,7 @@
     var waiting = last && (!weekly.proposed || last.week === weekly.proposed || today < weekly.proposed);
     if (waiting) { show('done'); renderDone(); return; }
     if (!books.length) { quest.hidden = true; return; }
-    if (state.week !== weekly.proposed) { state = { history: state.history, week: weekly.proposed }; save(); }
+    if (state.week !== weekly.proposed) { state = fresh(); save(); }
     show('choose');
   }
 
@@ -780,13 +797,159 @@
     return n;
   }
 
+
+  // ---------- Google Drive copy (assets/cloud.js, scripts/cloud/Code.gs) ----------
+  var CLOUD = window.Cloud, syncing = false, again = false, syncTimer = null;
+  function later() { if (TRIAL || !CLOUD || !CLOUD.on()) return; clearTimeout(syncTimer); syncTimer = setTimeout(sync, 2500); }
+  function extOf(type) { return /mp4|m4a|aac/.test(type) ? 'm4a' : /webm/.test(type) ? 'webm' : /ogg/.test(type) ? 'ogg' : /png/.test(type) ? 'png' : 'jpg'; }
+  function ups(slug) { state.up = state.up || {}; return state.up[slug] || (state.up[slug] = {}); }
+  function upOne(slug, name, blob) {
+    var u = ups(slug);
+    if (!blob || !blob.size || u[name] === blob.size) return Promise.resolve();
+    return CLOUD.pushFile('books/' + slug + '/' + name + '.' + extOf(blob.type), blob).then(function () { u[name] = blob.size; });
+  }
+  function actIds(slug) {
+    var d = ACTS && ACTS.get(slug);
+    return d ? d.activities.map(function (a) { return a.id; }).concat(['finale']) : [];
+  }
+  function bookFiles(slug) {
+    var jobs = [getPhoto(slug).then(function (b) { return upOne(slug, 'notebook', b); })];
+    actIds(slug).forEach(function (id) {
+      jobs.push(ACTS.voice(slug + ':' + id).then(function (b) { return upOne(slug, 'voice-' + id, b); }));
+    });
+    return Promise.all(jobs.map(function (j) { return j.catch(function () { /* next time */ }); }));
+  }
+  function bigOf(e) {
+    if (e.big) return e.big;
+    var s = e.img || '';
+    return /pokemontcg\.io\/.*\/[^/_]+\.png$/.test(s) ? s.replace(/\.png$/, '_hires.png') : s.replace('/normal/', '/large/');
+  }
+  function cardList(h) {
+    var out = [];
+    if (h.card && h.card.image) out.push({ id: h.card.tcg_id, url: h.card.image, big: true, name: h.card.name });
+    (h.pulls || []).forEach(function (e) { var u = bigOf(e); if (u) out.push({ id: e.id, url: u, big: true, name: e.name }); });
+    if (h.card && h.card.pack) out.push({ id: 'pack-' + String(h.card.tcg_id).split('-')[0], url: h.card.pack, big: true, name: (h.card.set || '') + ' pack' });
+    return out;
+  }
+  // Another device's finished books and cards join this one's (the shelf and the binder only, never the current mission).
+  function absorb(remote) {
+    if (!remote) return false;
+    var changed = false;
+    (remote.history || []).forEach(function (r) {
+      if (!r || !r.slug || r.trial) return;
+      var h = state.history.filter(function (x) { return x.slug === r.slug; })[0];
+      if (!h) { state.history.push(r); changed = true; return; }
+      Object.keys(r).forEach(function (k) { if (h[k] == null && r[k] != null) { h[k] = r[k]; changed = true; } });
+    });
+    var rb = remote.binder || {};
+    state.binder = state.binder || {};
+    Object.keys(rb).forEach(function (k) {
+      if (!state.binder[k] || (rb[k].n || 0) > (state.binder[k].n || 0)) { state.binder[k] = rb[k]; changed = true; }
+    });
+    return changed;
+  }
+  function sync() {
+    if (TRIAL || !CLOUD || !CLOUD.on()) return;
+    if (syncing) { again = true; return; }
+    syncing = true;
+    var slugs = state.history.map(function (h) { return h.slug; });
+    if (state.pick && slugs.indexOf(state.pick) === -1) slugs.push(state.pick);
+    var p = Promise.resolve();
+    slugs.forEach(function (slug) { p = p.then(function () { return bookFiles(slug); }); });
+    state.history.forEach(function (h) {
+      if (!h.opened || !h.card || ups(h.slug).cards) return;
+      p = p.then(function () { return CLOUD.pushCards(cardList(h)); }).then(function () { ups(h.slug).cards = 1; }).catch(function () { /* next time */ });
+    });
+    p.then(function () { return CLOUD.pushState(state); })
+      .then(function (j) { if (absorb(j && j.state)) { renderShelf(); trainer(); } store(); })
+      .catch(function () { /* offline: try again on the next change */ })
+      .then(function () { syncing = false; if (again) { again = false; later(); } });
+  }
+
+  // ---------- a finished book's record: card, notebook photo, activity answers, recordings ----------
+  function media(slug, name, local) {
+    return local().then(function (b) {
+      if (b) return b;
+      if (!CLOUD || !CLOUD.on()) return null;
+      return CLOUD.pull().then(function (p) {
+        var files = (p && p.files) || {}, pre = 'books/' + slug + '/' + name + '.';
+        var path = Object.keys(files).filter(function (k) { return k.indexOf(pre) === 0; })[0];
+        return path ? CLOUD.file(path) : null;
+      });
+    }).catch(function () { return null; });
+  }
+  function audioInto(host, slug, id) {
+    media(slug, 'voice-' + id, function () { return ACTS ? ACTS.voice(slug + ':' + id) : Promise.resolve(null); }).then(function (b) {
+      if (!b) { host.innerHTML = '<span class="rv-none">녹음 없음</span>'; return; }
+      var a = document.createElement('audio'); a.controls = true; a.src = URL.createObjectURL(b); host.textContent = ''; host.append(a);
+    });
+  }
+  var recSheet = null;
+  function closeRecord() { if (recSheet) { recSheet.remove(); recSheet = null; document.documentElement.classList.remove('sheet-open'); } }
+  function openRecord(slug, href) {
+    var h = state.history.filter(function (x) { return x.slug === slug; })[0];
+    if (!h) { if (href) location.href = href; return; }
+    closeRecord();
+    recSheet = document.createElement('div');
+    recSheet.className = 'act-sheet rv-sheet';
+    recSheet.setAttribute('role', 'dialog'); recSheet.setAttribute('aria-modal', 'true'); recSheet.setAttribute('aria-label', h.title + ' 기록');
+    var d = ACTS && ACTS.get(slug), sit = ACTS && h.finale ? ACTS.situation(slug, h.finale) : null;
+    var html = '<div class="act-panel"><header class="act-head"><div><h2>' + esc(h.title) + '</h2><p class="act-tags">' +
+      (h.pickedAt ? '<span>' + esc(korDate(h.pickedAt)) + ' 시작</span>' : '') + (h.doneAt ? '<span>' + esc(korDate(h.doneAt)) + ' 다 읽음</span>' : '') +
+      '</p></div><button type="button" class="act-close" aria-label="닫기">✕</button></header>' +
+      '<div class="rv-top"><div class="rv-card"></div><figure class="rv-photo"><figcaption>나만의 문장 정리 노트</figcaption><p class="rv-wait">사진을 불러오고 있어요…</p></figure></div>';
+    if (sit) html += '<section class="rv-sec"><h3>고른 상황</h3><p class="rv-sit">' + esc(sit.text) + '</p><div class="rv-audio" data-voice="finale"></div></section>';
+    if (d) {
+      html += '<section class="rv-sec"><h3>책 속 활동</h3>' + d.activities.map(function (a) {
+        var st = (h.acts || {})[a.id] || {}, placed = st.placed || {};
+        var rows = a.slots.map(function (s) {
+          var got = Object.keys(placed).filter(function (ci) { return placed[ci] === s.id; }).map(function (ci) { return a.chips[ci] ? a.chips[ci].text : ''; });
+          return '<li><b>' + esc(s.label) + '</b><span>' + (got.length ? got.map(esc).join('<br>') : '<i>비어 있어요</i>') + '</span></li>';
+        }).join('');
+        return '<article class="rv-act"><h4>' + esc(a.title) + '</h4><ul>' + rows + '</ul><p class="rv-q">' + esc(a.record) + '</p><div class="rv-audio" data-voice="' + esc(a.id) + '"></div></article>';
+      }).join('') + '</section>';
+    }
+    if (h.pulls && h.pulls.length) html += '<section class="rv-sec"><h3>팩에서 나온 카드</h3><div class="rv-pulls"></div><p><a class="linkish" href="' + DATA.base + '/reading/cards/">내 카드 모두 보기</a></p></section>';
+    if (href) html += '<p class="rv-more"><a class="linkish" href="' + esc(href) + '">책 페이지 열기</a></p>';
+    if (CLOUD && !CLOUD.on()) html += '<p class="rv-note">이 기기에는 아직 드라이브 키가 없어요. 다른 기기의 기록을 보려면 보호자가 저장소 주소를 한 번 열어 주세요.</p>';
+    recSheet.innerHTML = html + '</div>';
+    document.body.append(recSheet);
+    document.documentElement.classList.add('sheet-open');
+    if (h.card && window.BookCard) $('.rv-card', recSheet).append(BookCard.make(h, DATA.cardTotal, DATA.base, false));
+    else $('.rv-card', recSheet).remove();
+    var pulls = $('.rv-pulls', recSheet);
+    if (pulls && window.BoosterPack) h.pulls.slice().sort(function (x, y) { return BoosterPack.rank(y) - BoosterPack.rank(x); }).forEach(function (e) { pulls.append(BoosterPack.mini(e, 1)); });
+    media(slug, 'notebook', function () { return getPhoto(slug); }).then(function (b) {
+      var fig = $('.rv-photo', recSheet); if (!fig) return;
+      var wait = $('.rv-wait', fig);
+      if (!b) { wait.textContent = CLOUD && CLOUD.on() ? '저장된 노트 사진이 없어요.' : '노트 사진은 사진을 찍은 iPad에 있어요.'; return; }
+      var img = document.createElement('img'); img.alt = h.title + ' 노트 사진'; img.src = URL.createObjectURL(b); wait.replaceWith(img);
+    });
+    $$('[data-voice]', recSheet).forEach(function (n) { audioInto(n, slug, n.getAttribute('data-voice')); });
+    recSheet.addEventListener('click', function (e) { if (e.target === recSheet || e.target.closest('.act-close')) closeRecord(); });
+  }
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') closeRecord();
+    var li = e.target.closest && e.target.closest('.dex li.local[data-slug]');
+    if (li && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openRecord(li.getAttribute('data-slug')); }
+  });
+  document.getElementById('shelf').addEventListener('click', function (e) {
+    var li = e.target.closest('.dex li[data-slug]');
+    if (!li || li.classList.contains('placeholder')) return;
+    var slug = li.getAttribute('data-slug');
+    if (!state.history.some(function (x) { return x.slug === slug; })) return;
+    var a = li.querySelector('a');
+    e.preventDefault();
+    openRecord(slug, a ? a.href : '');
+  });
+
   quest.addEventListener('click', function (e) {
     var t = e.target.closest('button');
     if (!t) return;
     if (t.hasAttribute('data-choose')) {
       var b = bookBy(t.getAttribute('data-choose'));
       if (!b) return;
-      state = { history: state.history, week: weekly.proposed, pick: b.slug, pickBook: b, pickedAt: today };
+      state = fresh({ pick: b.slug, pickBook: b, pickedAt: today });
       save();
       if (b.fromNext && NB) NB.take(b.slug);
       var card = t.closest('.pick');
@@ -803,7 +966,7 @@
         (lh.pulls || []).forEach(function (e) {
           state.binder = state.binder || {};
           var k = e.id + (e.rev ? ':r' : '');
-          var b = state.binder[k] || (state.binder[k] = { id: e.id, name: e.name, code: e.code, rev: !!e.rev, book: !!e.book, label: e.label, img: e.img, game: e.game, n: 0 });
+          var b = state.binder[k] || (state.binder[k] = { id: e.id, name: e.name, code: e.code, rev: !!e.rev, book: !!e.book, label: e.label, img: e.img, big: e.big, game: e.game, n: 0 });
           b.n++;
         });
       }
@@ -812,6 +975,7 @@
       window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
       return;
     }
+    if (t.hasAttribute('data-open-record')) { var lr = state.history[state.history.length - 1]; if (lr) openRecord(lr.slug); return; }
     if (t.hasAttribute('data-next-choose')) {
       if (showNext()) window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
       return;
@@ -821,7 +985,7 @@
       // A reserved book goes back to its place in the list.
       var back = state.pickBook;
       if (back && back.fromNext && NB) { var sl = NB.slots(), fi = sl.indexOf(null); if (fi !== -1 && sl.indexOf(back.slug) === -1) NB.put(fi, back.slug); }
-      state = { history: state.history, week: weekly.proposed }; save();
+      state = fresh(); save();
       location.reload();
     }
     if (t.hasAttribute('data-copy-prompt')) { copy($('[data-prompt]').textContent, t); state.talked = true; save(); syncSteps(); }
@@ -835,7 +999,8 @@
       state.history.push({ slug: pb.slug, title: pb.title, author: pb.author, genre: pb.genre, pages: pb.pages, about: pb.about, isbn: pb.isbn,
         cover: pb.cover, buddy: pb.buddy, buddy_art: pb.buddy_art, book_type: pb.book_type, size_mm: pb.size_mm,
         power: pb.power, card: pb.card, opened: !pb.card,
-        week: state.week, pickedAt: state.pickedAt, doneAt: today });
+        week: state.week, pickedAt: state.pickedAt, doneAt: today,
+        acts: state.acts || null, finale: state.finale || null, photo: !!state.photo });
       state.doneAt = today;
       save();
       if (pb.card && window.BookCard) { show('pack'); renderPack(); } else { show('done'); renderDone(); renderShelf(); }
@@ -876,4 +1041,8 @@
   decide();
   renderShelf();
   trainer();
+  // Pull what other devices saved, then copy anything new from this one.
+  if (!TRIAL && CLOUD && CLOUD.on()) {
+    CLOUD.pull().then(function (p) { if (p && absorb(p.state)) { store(); renderShelf(); trainer(); } sync(); });
+  }
 })();
