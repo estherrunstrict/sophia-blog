@@ -58,6 +58,12 @@
       if (fresh || !pulled) pulled = call({ action: 'pull' }).catch(function () { pulled = null; return null; });
       return pulled;
     },
+    // Reading status without the key (no photos or recordings): every browser shows the same book and shelf.
+    status: function () {
+      if (!URL_) return Promise.resolve(null);
+      return fetch(URL_, { method: 'POST', body: JSON.stringify({ action: 'status', kid: KID.key || 'simon' }) })
+        .then(function (r) { return r.json(); }).then(function (j) { return j && j.ok ? j : null; }).catch(function () { return null; });
+    },
     pushState: function (state) { return call({ action: 'state', state: state }); },
     pushFile: function (path, blob) {
       return toB64(blob).then(function (data) { return call({ action: 'file', path: path, mime: blob.type || 'application/octet-stream', data: data }); });

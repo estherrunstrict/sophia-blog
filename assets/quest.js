@@ -870,6 +870,7 @@
     return out;
   }
   // Another device's finished books and cards join this one's (the shelf and the binder only, never the current mission).
+  function filled(v) { return v != null && !(typeof v === 'object' && !Array.isArray(v) && !Object.keys(v).length); }
   function absorb(remote) {
     if (!remote) return false;
     var changed = false;
@@ -877,7 +878,7 @@
       if (!r || !r.slug || r.trial) return;
       var h = state.history.filter(function (x) { return x.slug === r.slug; })[0];
       if (!h) { state.history.push(r); changed = true; return; }
-      Object.keys(r).forEach(function (k) { if (h[k] == null && r[k] != null) { h[k] = r[k]; changed = true; } });
+      Object.keys(r).forEach(function (k) { if (!filled(h[k]) && filled(r[k])) { h[k] = r[k]; changed = true; } });
     });
     var rb = remote.binder || {};
     state.binder = state.binder || {};
@@ -1124,6 +1125,14 @@
     }, function () { msg.textContent = ' 키가 맞지 않아요. 다시 확인해 주세요.'; });
   });
   // Pull what other devices saved, then copy anything new from this one.
+  if (!TRIAL && CLOUD && !CLOUD.on() && CLOUD.hasUrl()) {
+    // No key on this device: still show the same book and shelf as Simon's iPad (read only).
+    CLOUD.status().then(function (p) {
+      var r = p && p.state;
+      if (absorb(r)) { store(); renderShelf(); trainer(); }
+      if (adoptMission(r)) location.reload();
+    });
+  }
   if (!TRIAL && CLOUD && CLOUD.on()) {
     CLOUD.pull().then(function (p) {
       var r = p && p.state;
