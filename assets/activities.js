@@ -285,12 +285,13 @@
       var d = this.get(slug), f = d && d.finale;
       host.textContent = '';
       if (!f) return;
+      var secs = f.seconds || 60, talk = secs % 60 ? secs + '초' : (secs / 60) + '분';
       host.innerHTML = '<p class="fin-intro">' + esc(f.intro) + '</p>' +
         '<div class="situations" role="radiogroup" aria-label="상황 고르기">' + f.situations.map(function (s, i) {
           return '<button type="button" class="situation" role="radio" aria-checked="false" data-sit="' + i + '">' + (s.icon ? img(s.icon, 'sit-ico') : '<span>' + esc(s.emoji) + '</span>') + '<span class="sit-text">' + esc(s.text) + '</span></button>';
         }).join('') + '</div>' +
-        '<div class="fin-frame" hidden>' + img('notebook', 'fin-ico') + '<p><b>노트에 이렇게 써요</b> (1분 동안 말할 수 있게 4~6문장)</p><ol>' + f.frame.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol></div>' +
-        '<div class="fin-say" hidden>' + img('timer', 'fin-ico') + '<p><b>1분 말하기</b> 노트를 보며 소리 내어 말해요. 1분이 지나면 저절로 멈춰요.</p><div class="fin-rec"></div></div>';
+        '<div class="fin-frame" hidden>' + img('notebook', 'fin-ico') + '<p><b>노트에 이렇게 써요</b> (' + esc(f.hint || (talk + ' 동안 말할 수 있게 4~6문장')) + ')</p><ol>' + f.frame.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol></div>' +
+        '<div class="fin-say" hidden>' + img('timer', 'fin-ico') + '<p><b>' + talk + ' 말하기</b> 노트를 보며 소리 내어 말해요. ' + talk + (talk.slice(-1) === '분' ? '이' : '가') + ' 지나면 저절로 멈춰요.</p><div class="fin-rec"></div></div>';
       function pick(i) {
         fin.sit = i;
         Array.prototype.forEach.call(host.querySelectorAll('.situation'), function (b) {
@@ -303,7 +304,7 @@
         var t = e.target.closest('.situation'); if (!t) return;
         pick(+t.dataset.sit); onChange();
       };
-      recorder($('.fin-rec', host), slug + ':finale', { max: 60, countdown: true, onDone: function () { fin.spoke = true; onChange(); } });
+      recorder($('.fin-rec', host), slug + ':finale', { max: secs, countdown: true, onDone: function () { fin.spoke = true; onChange(); } });
     },
     situation: function (slug, fin) {
       var d = this.get(slug); return d && d.finale && fin && fin.sit != null ? d.finale.situations[fin.sit] : null;

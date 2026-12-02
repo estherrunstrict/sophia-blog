@@ -323,7 +323,8 @@
   // Simon's books get per-book activities (assets/activities.js) and a notebook finale instead of a written report.
   // They are made after the book is chosen; until then the activity step says they are on the way.
   var ACTS = window.BookActivities;
-  function actFlow() { return !KID.young && !!ACTS; }
+  // Simon always; Sophia when her book has activities (otherwise her drawn report stays).
+  function actFlow() { return !!ACTS && (!KID.young || !!ACTS.get(state.pick)); }
   function actProgress() { return ACTS ? ACTS.progress(state.pick, state.acts) : { done: 0, total: 0 }; }
   function where(what) { return what + (hasFinal(what) ? '은' : '는') + (window.Cloud && Cloud.on() ? ' 이 iPad와 보호자의 구글 드라이브에 저장돼요.' : ' 이 iPad에 저장돼요.'); }
   function renderActs(b) {
@@ -339,7 +340,8 @@
       ? '카드를 톡톡 붙여 책 내용을 정리하고, 정리한 것을 내 목소리로 말해 녹음해요. ' + where('녹음')
       : '「' + b.title + '」에 맞는 활동을 만들고 있어요. 보호자: Claude에게 "' + b.title + ' 활동 만들어"라고 말해 주세요. 그동안 책을 읽어요!';
     ACTS.mount($('[data-acts]'), b.slug, state.acts, function () { save(); syncSteps(); });
-    $('[data-photo-title]').textContent = '나만의 문장 정리';
+    var fd = ACTS.get(b.slug);
+    $('[data-photo-title]').textContent = (fd && fd.finale && fd.finale.title) || '나만의 문장 정리';
     $('[data-photo-text]').textContent = has ? '마지막 활동이에요. 고른 상황에서 쓸 문장을 진짜 노트에 쓰고, 사진을 찍어 올려요. ' + where('사진') : '책 속 활동이 준비되면 함께 열려요.';
     ACTS.mountFinale($('[data-finale]'), b.slug, state.finale, function () { save(); syncSteps(); });
     $('.file-btn').firstChild.textContent = '노트 사진 찍기';
