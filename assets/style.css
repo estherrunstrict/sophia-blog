@@ -1101,3 +1101,25 @@ body:not([data-kid="sophia"]) .dex li:not(.placeholder) .slot{padding:0;backgrou
 body:not([data-kid="sophia"]) .dex .slot img.mini-cover{width:100%;height:100%;object-fit:cover;border-radius:4px 10px 10px 4px;box-shadow:-5px 0 0 rgba(0,0,0,.14) inset,0 10px 22px rgba(31,42,92,.22);transition:transform .25s}
 body:not([data-kid="sophia"]) .dex li a:hover .mini-cover,body:not([data-kid="sophia"]) .dex li.local:hover .mini-cover{transform:translateY(-4px) rotate(-1deg)}
 .rv-restored{font-size:12px;font-weight:600;color:var(--muted);margin-left:.4em}
+
+/* ---------- phones ---------- */
+@media (max-width:560px){
+  /* mission steps: number beside the heading, content full width */
+  .mission > li{padding:16px 14px 18px}
+  .mission > li::before{left:14px;top:14px;width:30px;height:30px;font-size:16px}
+  .mission > li > h3{padding-left:42px;min-height:30px;display:flex;align-items:center;font-size:19px}
+  .mission > li.is-done::after{right:10px;top:10px;font-size:13px}
+  .act-tile{padding:12px}
+  /* 내 카드 stats on one line */
+  .mc-stats{gap:6px}
+  .mc-stats span{padding:6px 10px;font-size:13px}
+  .mc-stats b{font-size:16px}
+}
+@media (max-width:899px){
+  /* activity cards: one swipeable row stuck to the bottom, so the board stays in view */
+  .act-sheet{grid-template-columns:minmax(0,1fr)}
+  .act-panel,.act-work,.act-side,.tray{min-width:0;max-width:100%}
+  .tray.has-chips{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;padding:12px;gap:10px;max-height:46vh}
+  .tray.has-chips .chip{flex:0 0 min(240px,70vw);scroll-snap-align:start;white-space:normal}
+  .tray.only-traps::before{flex:0 0 min(240px,70vw);align-self:center}
+}
