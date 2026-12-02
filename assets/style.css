@@ -1049,7 +1049,7 @@ html.sheet-open{overflow:hidden}
 /* ---------- a finished book's record (assets/quest.js openRecord) ---------- */
 .rv-sheet .act-panel{max-width:920px}
 .rv-top{display:grid;grid-template-columns:minmax(160px,240px) 1fr;gap:22px;align-items:start;margin:8px 0 18px}
-.rv-top .rv-card .tcard{width:100%}
+.rv-top .rv-cover img{width:100%;border-radius:4px 12px 12px 4px;box-shadow:-6px 0 0 rgba(0,0,0,.14) inset,0 12px 26px rgba(31,42,92,.25)}
 .rv-photo{margin:0;display:flex;flex-direction:column;gap:8px}
 .rv-photo figcaption{font-weight:800}
 .rv-photo img{width:100%;max-height:70vh;object-fit:contain;border-radius:14px;background:#f3f4f8;box-shadow:0 2px 10px rgba(10,20,50,.15)}
@@ -1070,7 +1070,7 @@ html.sheet-open{overflow:hidden}
 .rv-more,.rv-note{margin:14px 0 0;font-size:14px}
 .rv-note{opacity:.7}
 .dex li.local{cursor:pointer}
-@media(max-width:620px){.rv-top{grid-template-columns:1fr}.rv-top .rv-card{max-width:220px;margin:0 auto}.rv-act li{grid-template-columns:1fr;gap:2px}}
+@media(max-width:620px){.rv-top{grid-template-columns:1fr}.rv-top .rv-cover{max-width:220px;margin:0 auto}.rv-act li{grid-template-columns:1fr;gap:2px}}
 
 /* ---------- 내 카드 (reading-cards.html) ---------- */
 .mycards{max-width:1100px;margin:0 auto;padding:24px 16px 48px;text-align:center}
@@ -1096,8 +1096,8 @@ html.sheet-open{overflow:hidden}
 .cloud-line{margin:6px 0 0;font-size:14px;opacity:.8}
 .cloud-line [data-cloud-ok]{color:#1d7a46;font-weight:700}
 
-/* shelf: the book stands in front, its card peeks out behind */
-.dex .slot img.mini-card{position:absolute;width:40%;right:5%;top:7%;border-radius:5px;transform:rotate(9deg);box-shadow:0 6px 14px rgba(31,42,92,.25)}
-.dex .slot img.mini-cover{position:relative;z-index:1}
-.dex li a:hover .mini-card,.dex li.local:hover .mini-card{transform:rotate(14deg) translateY(-4px);transition:transform .25s}
+/* shelf: the book fills its slot */
+body:not([data-kid="sophia"]) .dex li:not(.placeholder) .slot{padding:0;background:none;overflow:visible}
+body:not([data-kid="sophia"]) .dex .slot img.mini-cover{width:100%;height:100%;object-fit:cover;border-radius:4px 10px 10px 4px;box-shadow:-5px 0 0 rgba(0,0,0,.14) inset,0 10px 22px rgba(31,42,92,.22);transition:transform .25s}
+body:not([data-kid="sophia"]) .dex li a:hover .mini-cover,body:not([data-kid="sophia"]) .dex li.local:hover .mini-cover{transform:translateY(-4px) rotate(-1deg)}
 .rv-restored{font-size:12px;font-weight:600;color:var(--muted);margin-left:.4em}

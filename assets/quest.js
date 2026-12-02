@@ -692,13 +692,10 @@
       if (server.some(function (s) { return s.slug === h.slug || s.title === h.title; })) return;
       if (h.card && !h.opened) return;
       var li = document.createElement('li'); li.className = 'local'; li.setAttribute('data-slug', h.slug); li.tabIndex = 0; li.setAttribute('role', 'button');
-      // The book itself stands on the shelf; its card peeks out behind it.
-      var cardPic = h.card && (h.card.image_small || h.card.image);
-      li.innerHTML = '<span class="slot"><img class="mini-cover" alt=""><img class="' + (cardPic ? 'mini-card' : 'mini-buddy') + '" alt=""></span><span class="no"></span><span class="name"></span>';
+      // Only the book stands on the shelf (Sophia's buddy sticker keeps her trace); cards live in 내 카드.
+      li.innerHTML = '<span class="slot"><img class="mini-cover" alt=""><img class="mini-buddy" alt=""></span><span class="no"></span><span class="name"></span>';
       $('.mini-cover', li).src = DATA.base + h.cover;
-      var side = $('.mini-card, .mini-buddy', li);
-      if (cardPic) { side.referrerPolicy = 'no-referrer'; side.src = cardPic; }
-      else if (h.buddy_art) side.src = DATA.base + h.buddy_art; else side.remove();
+      if (KID.young && h.buddy_art) $('.mini-buddy', li).src = DATA.base + h.buddy_art; else $('.mini-buddy', li).remove();
       $('.name', li).textContent = h.title;
       dex.append(li);
     });
@@ -961,7 +958,7 @@
     var html = '<div class="act-panel"><header class="act-head"><div><h2>' + esc(h.title) + '</h2><p class="act-tags">' +
       (h.pickedAt ? '<span>' + esc(korDate(h.pickedAt)) + ' 시작</span>' : '') + (h.doneAt ? '<span>' + esc(korDate(h.doneAt)) + ' 다 읽음</span>' : '') +
       '</p></div><button type="button" class="act-close" aria-label="닫기">✕</button></header>' +
-      '<div class="rv-top"><div class="rv-card"></div><figure class="rv-photo"><figcaption>나만의 문장 정리 노트</figcaption><p class="rv-wait">사진을 불러오고 있어요…</p></figure></div>';
+      '<div class="rv-top"><div class="rv-cover"><img alt=""></div><figure class="rv-photo"><figcaption>나만의 문장 정리 노트</figcaption><p class="rv-wait">사진을 불러오고 있어요…</p></figure></div>';
     if (sit) html += '<section class="rv-sec"><h3>고른 상황</h3><p class="rv-sit">' + esc(sit.text) + '</p><div class="rv-audio" data-voice="finale"></div></section>';
     if (d) {
       html += '<section class="rv-sec"><h3>책 속 활동</h3>' + d.activities.map(function (a) {
@@ -973,16 +970,14 @@
         return '<article class="rv-act"><h4>' + esc(a.title) + (st.restored ? ' <small class="rv-restored">다 맞힌 답으로 복원했어요</small>' : '') + '</h4><ul>' + rows + '</ul><p class="rv-q">' + esc(a.record) + '</p><div class="rv-audio" data-voice="' + esc(a.id) + '"></div></article>';
       }).join('') + '</section>';
     }
-    if (h.pulls && h.pulls.length) html += '<section class="rv-sec"><h3>팩에서 나온 카드</h3><div class="rv-pulls"></div><p><a class="linkish" href="' + DATA.base + '/reading/cards/">내 카드 모두 보기</a></p></section>';
     if (href) html += '<p class="rv-more"><a class="linkish" href="' + esc(href) + '">책 페이지 열기</a></p>';
     if (CLOUD && !CLOUD.on()) html += '<p class="rv-note">이 기기에는 아직 드라이브 키가 없어요. 다른 기기의 기록을 보려면 보호자가 저장소 주소를 한 번 열어 주세요.</p>';
     recSheet.innerHTML = html + '</div>';
     document.body.append(recSheet);
     document.documentElement.classList.add('sheet-open');
-    if (h.card && window.BookCard) $('.rv-card', recSheet).append(BookCard.make(h, DATA.cardTotal, DATA.base, false));
-    else $('.rv-card', recSheet).remove();
-    var pulls = $('.rv-pulls', recSheet);
-    if (pulls && window.BoosterPack) h.pulls.slice().sort(function (x, y) { return BoosterPack.rank(y) - BoosterPack.rank(x); }).forEach(function (e) { pulls.append(BoosterPack.mini(e, 1)); });
+    var cov = $('.rv-cover img', recSheet);
+    cov.alt = h.title + ' 표지';
+    if (h.cover) cov.src = (/:\/\//.test(h.cover) ? '' : DATA.base) + h.cover; else $('.rv-cover', recSheet).remove();
     media(slug, 'notebook', function () { return getPhoto(slug); }).then(function (b) {
       var fig = $('.rv-photo', recSheet); if (!fig) return;
       var wait = $('.rv-wait', fig);
