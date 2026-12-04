@@ -201,12 +201,21 @@
       if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) { moved = true; var steps = Math.max(1, Math.min(4, Math.round(Math.abs(dx) / 90))); go(cur + (dx < 0 ? steps : -steps)); }
     });
     stage.addEventListener('click', function (e) { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
-    var wheelAt = 0;
+    // A two-finger swipe on a Mac trackpad moves one book per stroke and stops at either end of the shelf.
+    // Every sideways wheel event over the shelf is taken, so the browser never reads it as "go back a page".
+    var acc = 0, wheelAt = 0;
     stage.addEventListener('wheel', function (e) {
-      if (Math.abs(e.deltaX) < Math.abs(e.deltaY) || Math.abs(e.deltaX) < 8) return;
+      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
       e.preventDefault();
-      var t = Date.now(); if (t - wheelAt < 260) return; wheelAt = t;
-      go(cur + (e.deltaX > 0 ? 1 : -1));
+      var t = Date.now();
+      if (t - wheelAt > 300) acc = 0;
+      wheelAt = t;
+      acc += e.deltaX;
+      if (Math.abs(acc) < 50) return;
+      var to = Math.max(0, Math.min(items.length - 1, cur + (acc > 0 ? 1 : -1)));
+      acc = 0;
+      if (to !== cur) go(to);
+      wheelAt = t + 220;
     }, { passive: false });
 
     nodes.forEach(function (n) { n.classList.add('no-anim'); });
