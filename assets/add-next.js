@@ -83,21 +83,18 @@
       li.className = 'next-slot' + (b ? '' : ' is-empty') + (pending ? ' is-target' : '');
       var label = h('span', { class: 'slot-no' }, (i + 1) + '번 책');
       if (!b) {
-        li.append(label, h('img', { class: 'slot-art', src: base + (KID.img || '/assets/img/') + 'next-slot.webp', alt: '', width: 160, height: 149 }),
-          h('p', { class: 'slot-empty' }, pending ? '여기에 넣을까요?' : '아래 목록에서 ‘골라 두기’를 눌러요'));
+        li.append(label, h('div', { class: 'ns-empty' }, h('span', { class: 'ns-ghost', 'aria-hidden': 'true' }),
+          h('p', { class: 'slot-empty' }, pending ? '여기에 넣을까요?' : '아래 책장에서 책을 골라 ‘골라 두기’를 눌러요')));
       } else {
-        var card = NB.card(slug);
+        var card = NB.card(slug), solo = window.Shelf3D ? Shelf3D.book({ title: b.title, author: b.author, cover: b.cover ? base + b.cover : '', size: b.size }, 230) : cover(b, 'slot-cover');
         li.append(label,
-          h('div', { class: 'slot-body' },
-            cover(b, 'slot-cover'),
-            h('div', { class: 'slot-text' },
-              h('span', { class: 'chip tier' }, b.tier),
+          h('div', { class: 'ns-body' },
+            h('span', { class: 'ns-book' }, solo),
+            h('div', { class: 'ns-text' },
               h('h3', {}, b.title),
-              h('p', { class: 'muted' }, [b.author, b.pages ? b.pages + '쪽' : ''].filter(Boolean).join(' · ')),
-              h('p', { class: 'slot-power' }, b.power))),
-          h('div', { class: 'slot-pack' },
-            packView(card, true),
-            h('p', {}, h('b', {}, card.set), ' 팩', h('br'), '확정 카드 ', h('b', {}, card.name_ko), h('span', { class: 'rare-tag rarity-SR' }, '스페셜 일러스트 레어'))));
+              h('p', { class: 'muted' }, [b.tier, b.author, b.pages ? b.pages + '쪽' : ''].filter(Boolean).join(', ')),
+              h('p', { class: 'slot-power' }, b.power),
+              h('div', { class: 'ns-pack' }, packView(card, false), h('span', {}, h('b', {}, card.set), ' 팩', h('br'), '확정 카드 ', h('b', {}, card.name_ko))))));
       }
       if (pending) {
         li.append(h('button', { type: 'button', class: 'action spark small slot-put', onclick: function () { put(i, pending); } }, b ? '이 책 대신 넣기' : '여기에 넣기'));
@@ -142,6 +139,8 @@
     });
   }
 
+  // Each tier is a shelf of 3D books; the book turned toward you shows its pack and the button to reserve it.
+  var activeBy = {};
   function renderList(s) {
     var wrap = $('[data-road-list]'), order = queue(), nextUp = [];
     order.forEach(function (b) { if (nextUp.length < 2 && !isRead(s, b) && b.slug !== s.current) nextUp.push(b.slug); });
@@ -149,26 +148,41 @@
     ['Must', 'Better'].forEach(function (t) {
       var list = NB.catalog.filter(function (b) { return b.tier === shown + ' ' + t; });
       if (!list.length) return;
-      var ul = h('ul', { class: 'road-grid' });
-      list.forEach(function (b) {
-        var read = isRead(s, b), slot = s.slots.indexOf(b.slug), reading = b.slug === s.current;
-        var card = NB.card(b.slug) || b.cards[0];
-        var btn;
-        if (reading) btn = h('span', { class: 'chip on' }, '지금 읽는 중');
-        else if (read) btn = h('span', { class: 'chip done' }, '다 읽었어요');
-        else if (slot !== -1) btn = h('span', { class: 'chip picked' }, (slot + 1) + '번으로 골라 뒀어요');
-        else if (s.locked) btn = h('span', { class: 'chip' }, '다음 번에');
-        else btn = h('button', { type: 'button', class: 'action small' + (pending === b.slug ? ' spark' : ''), onclick: function () { choose(b.slug); } }, '골라 두기');
-        ul.append(h('li', { class: 'road-book' + (read ? ' is-read' : '') + (slot !== -1 ? ' is-picked' : '') },
-          cover(b, 'road-cover'),
-          h('div', { class: 'road-text' },
-            nextUp.indexOf(b.slug) !== -1 ? h('span', { class: 'chip next' }, '순서상 다음') : null,
-            h('h4', {}, b.title),
-            h('p', { class: 'muted' }, b.author + (b.publisher && b.publisher.indexOf('번역') === -1 ? ' · ' + b.publisher : '')),
-            h('p', { class: 'road-power' }, b.power),
-            h('div', { class: 'road-foot' }, packView(card, false), h('span', { class: 'road-set' }, card.set, h('br'), h('b', {}, card.name_ko)), btn))));
+      var key = shown + ' ' + t, start = -1;
+      var items = list.map(function (b, i) {
+        var read = isRead(s, b), slot = s.slots.indexOf(b.slug), reading = b.slug === s.current, next = nextUp.indexOf(b.slug) !== -1;
+        if (activeBy[key] === b.slug) start = i;
+        else if (activeBy[key] == null && start === -1 && next) start = i;
+        return { id: b.slug, b: b, title: b.title, author: b.author, cover: b.cover ? base + b.cover : '', size: b.size, mark: '',
+          sub: b.author + (b.publisher && b.publisher.indexOf('번역') === -1 ? ', ' + b.publisher : ''),
+          read: read, slot: slot, reading: reading, dim: read && !reading,
+          tag: reading ? '읽는 중' : slot !== -1 ? (slot + 1) + '번으로 골라 둠' : read ? '다 읽음' : next ? '순서상 다음' : '',
+          tagTone: reading || slot !== -1 ? 'accent' : read ? 'quiet' : '' };
       });
-      wrap.append(h('h3', { class: 'road-tier' }, shown + ' ' + t, h('small', {}, t === 'Must' ? ' 꼭 읽기' : ' 더 읽기')), ul);
+      var holder = h('div', {});
+      wrap.append(h('section', { class: 'road-shelf' },
+        h('div', { class: 'road-shelf-head' }, h('h3', {}, key), h('small', {}, (t === 'Must' ? '꼭 읽기' : '더 읽기') + ', ' + list.length + '권')),
+        holder));
+      Shelf3D.mount(holder, items, {
+        label: key + ' 책장', start: Math.max(0, start),
+        onActive: function (it) { activeBy[key] = it.id; },
+        actions: function (it) {
+          if (it.reading) return [{ text: '지금 읽는 중', disabled: true }];
+          if (it.read) return [{ text: '다 읽었어요', disabled: true }];
+          if (it.slot !== -1) return s.locked ? [{ text: (it.slot + 1) + '번으로 골라 뒀어요', disabled: true }]
+            : [{ text: (it.slot + 1) + '번으로 골라 뒀어요', disabled: true }, { text: '빼기', onClick: function () { NB.remove(it.id); render(); } }];
+          if (s.locked) return [{ text: '다음 번에', disabled: true }];
+          return [{ text: pending === it.id ? '어느 자리에 넣을지 위에서 골라요' : '골라 두기', primary: true, onClick: function () { choose(it.id); } }];
+        },
+        detail: function (it) {
+          var b = it.b, card = NB.card(b.slug) || b.cards[0];
+          return h('div', { class: 'rb-detail' },
+            h('div', {},
+              h('p', { class: 'rb-meta' }, [b.tier, b.author, b.publisher && b.publisher.indexOf('번역') === -1 ? b.publisher : '', b.pages ? b.pages + '쪽' : ''].filter(Boolean).join(', ')),
+              h('p', { class: 'rb-power' }, b.power)),
+            h('div', { class: 'rb-pack' }, packView(card, false), h('span', {}, '다 읽으면 ', h('b', {}, card.set), ' 팩', h('br'), '확정 카드 ', h('b', {}, card.name_ko))));
+        }
+      });
     });
   }
 

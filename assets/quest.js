@@ -685,31 +685,48 @@
     card.tabIndex = 0;
   }
 
-  // ---------- shelf: server books plus ones finished on this iPad but not saved yet ----------
+  // ---------- shelf: server books plus ones finished on this iPad but not saved yet, as a row of 3D books ----------
+  var shelfApi = null;
+  function abs(u) { return !u ? '' : /:\/\//.test(u) ? u : DATA.base + u; }
   function renderShelf() {
-    var dex = $('[data-dex]');
-    $$('li.local, li.placeholder', dex).forEach(function (n) { n.remove(); });
-    var server = DATA.shelf || [];
-    state.history.forEach(function (h) {
-      if (server.some(function (s) { return s.slug === h.slug || s.title === h.title; })) return;
-      if (h.card && !h.opened) return;
-      var li = document.createElement('li'); li.className = 'local'; li.setAttribute('data-slug', h.slug); li.tabIndex = 0; li.setAttribute('role', 'button');
-      // Only the book stands on the shelf (Sophia's buddy sticker keeps her trace); cards live in 내 카드.
-      li.innerHTML = '<span class="slot"><img class="mini-cover" alt=""><img class="mini-buddy" alt=""></span><span class="no"></span><span class="name"></span>';
-      $('.mini-cover', li).src = DATA.base + h.cover;
-      if (KID.young && h.buddy_art) $('.mini-buddy', li).src = DATA.base + h.buddy_art; else $('.mini-buddy', li).remove();
-      $('.name', li).textContent = h.title;
-      dex.append(li);
+    var mountEl = $('[data-shelf3d]');
+    if (!mountEl || !window.Shelf3D) return;
+    var server = DATA.shelf || [], list = [];
+    server.forEach(function (s) {
+      var h = state.history.filter(function (x) { return x.slug === s.slug || x.title === s.title; })[0];
+      list.push({ id: s.slug, title: s.title, author: s.author, cover: abs(s.cover || (h && h.cover)), size: s.size_mm || (h && h.size_mm), url: s.url,
+        sticker: KID.young && s.buddy_art ? abs(s.buddy_art) : '', sub: s.finished ? s.finished.replace(/-/g, '.') + ' 다 읽음' : '다 읽음', hist: !!h });
     });
-    var items = $$('li', dex);
-    items.forEach(function (li, i) { var no = $('.no', li); if (no) no.textContent = 'No.' + (i + 1); });
-    $('[data-shelf-count]').textContent = items.length ? '모은 책 ' + items.length + '권' : '다 읽은 책이 여기에 모여요';
-    renderBinder();
-    for (var k = items.length; k < Math.max(4, items.length + 1); k++) {
-      var ph = document.createElement('li'); ph.className = 'placeholder'; ph.setAttribute('aria-hidden', 'true');
-      ph.innerHTML = '<span class="slot empty-slot">?</span>';
-      dex.append(ph);
+    state.history.forEach(function (h) {
+      if (h.trial || server.some(function (s) { return s.slug === h.slug || s.title === h.title; })) return;
+      if (h.card && !h.opened) return;
+      list.push({ id: h.slug, title: h.title, author: h.author, cover: abs(h.cover), size: h.size_mm, sticker: KID.young && h.buddy_art ? abs(h.buddy_art) : '',
+        sub: h.doneAt ? String(h.doneAt).replace(/-/g, '.') + ' 다 읽음' : '다 읽음', hist: true });
+    });
+    var done = list.length;
+    list.forEach(function (it, i) { it.mark = String(i + 1); });
+    var pb = state.pick && !state.doneAt && state.pickBook;
+    if (pb && !list.some(function (x) { return x.id === pb.slug; })) {
+      list.push({ id: pb.slug, title: pb.title, author: pb.author, cover: abs(pb.cover), size: pb.size_mm, mark: '', reading: true, tag: '읽는 중', tagTone: 'accent', sub: '지금 읽는 중' });
     }
+    var keep = shelfApi && shelfApi.active() && shelfApi.active().id, start = done ? done - 1 : 0;
+    list.forEach(function (it, i) { if (it.id === keep) start = i; });
+    function open(it) {
+      if (it.reading) { window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' }); return; }
+      if (it.hist) openRecord(it.id, it.url || '');
+      else if (it.url) location.href = it.url;
+    }
+    shelfApi = Shelf3D.mount(mountEl, list, {
+      label: '나만의 책장', start: start,
+      empty: '다 읽은 책이 여기에 한 권씩 꽂혀요.',
+      onOpen: open,
+      actions: function (it) {
+        if (it.reading) return [{ text: '이번 책 하러 가기', primary: true, onClick: function () { open(it); } }];
+        return [{ text: it.hist ? '내 기록 보기' : '책 보기', primary: true, onClick: function () { open(it); } }];
+      }
+    });
+    $('[data-shelf-count]').textContent = done ? '다 읽은 책 ' + done + '권' : '다 읽은 책이 여기에 모여요';
+    renderBinder();
   }
 
   // ---------- the binder: every card from every pack, best first ----------
@@ -992,19 +1009,7 @@
   }
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') closeRecord();
-    var li = e.target.closest && e.target.closest('.dex li.local[data-slug]');
-    if (li && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openRecord(li.getAttribute('data-slug')); }
   });
-  document.getElementById('shelf').addEventListener('click', function (e) {
-    var li = e.target.closest('.dex li[data-slug]');
-    if (!li || li.classList.contains('placeholder')) return;
-    var slug = li.getAttribute('data-slug');
-    if (!state.history.some(function (x) { return x.slug === slug; })) return;
-    var a = li.querySelector('a');
-    e.preventDefault();
-    openRecord(slug, a ? a.href : '');
-  });
-
   quest.addEventListener('click', function (e) {
     var t = e.target.closest('button');
     if (!t) return;
