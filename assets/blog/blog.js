@@ -366,6 +366,14 @@
     paint(leaf); choose(chosen);
   }
   const lockPill = $('[data-lock-page]'); if (lockPill) lockPill.addEventListener('click', () => { forget(); location.href = '/'; });
-  if (B.page !== 'home') { const p = $('[data-lock-pill]'); if (p) { p.hidden = false; p.addEventListener('click', () => { forget(); location.href = '/'; }); } document.querySelectorAll('.nav [data-go]').forEach((a) => a.removeAttribute('data-go')); }
-  if (B.page === 'home') home(); else if (B.page === 'diary') diary(); else if (B.page === 'schedule') schedule();
+  // Public video page: the player comes from YouTube only after a tap (privacy-enhanced address).
+  function videos() {
+    document.querySelectorAll('.video-play').forEach((b) => b.addEventListener('click', () => {
+      const id = b.dataset.video; if (!/^[\w-]{11}$/.test(id)) return;
+      const f = document.createElement('iframe'); f.className = 'video-frame'; f.title = b.getAttribute('aria-label') || 'YouTube'; f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; f.allowFullscreen = true; f.referrerPolicy = 'strict-origin-when-cross-origin';
+      f.src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&rel=0&playsinline=1'; b.replaceWith(f);
+    }));
+  }
+  if (B.page !== 'home' && B.page !== 'youtube') { const p = $('[data-lock-pill]'); if (p) { p.hidden = false; p.addEventListener('click', () => { forget(); location.href = '/'; }); } document.querySelectorAll('.nav [data-go]').forEach((a) => a.removeAttribute('data-go')); }
+  if (B.page === 'home') home(); else if (B.page === 'diary') diary(); else if (B.page === 'schedule') schedule(); else if (B.page === 'youtube') videos();
 })();
