@@ -195,7 +195,7 @@ svg{width:1em;height:1em;flex:none}
 
 /* ---------- Small screens ---------- */
 @media(max-width:52rem){
-  .nav{gap:.75rem;flex-wrap:wrap}.nav nav{order:3;flex-basis:100%;justify-content:flex-start;gap:1.25rem;font-size:.9rem}.lockbtn{margin-left:auto}
+  .nav{gap:.75rem;flex-wrap:wrap}.nav nav{order:3;flex-basis:100%;justify-content:flex-start;flex-wrap:wrap;gap:.55rem 1.1rem;font-size:.9rem}.lockbtn{margin-left:auto}
   .stage{height:max(44rem,100svh)}
   .backname{top:7.6rem;font-size:24vw}
   .cutout{height:66%;bottom:6.5rem}
@@ -277,3 +277,6 @@ svg{width:1em;height:1em;flex:none}
 .video-play{position:relative;padding:0;cursor:pointer}.video-play img{width:100%;height:100%;object-fit:cover}
 .video-go{position:absolute;inset:0;margin:auto;display:grid;place-items:center;width:3.4rem;height:3.4rem;border-radius:50%;background:var(--brand);color:#fff;box-shadow:0 10px 24px -8px #000a;transition:transform .18s}.video-go svg{width:1.5rem;height:1.5rem}
 @media (hover:hover){.video-play:hover .video-go{transform:scale(1.08)}}.video-play:focus-visible{outline:3px solid var(--pop);outline-offset:3px}
+/* Games shelf: the same cards as videos; a game without a cover shows its name on the brand colour. */
+a.video-play{text-decoration:none}.game-plain{display:grid;place-items:center;padding:1rem;background:linear-gradient(135deg,var(--brand),var(--brand-2));color:#fff}.game-plain b{font-size:1.25rem;line-height:1.25;text-align:center;letter-spacing:-.01em;overflow-wrap:anywhere}
+.game-sub{margin:.1rem .15rem .35rem;font-size:.92rem;line-height:1.45;color:var(--ink-2)}.game-meta{display:flex;flex-wrap:wrap;gap:.35rem .5rem;margin:0 .15rem;font-size:.8rem;font-weight:650;color:var(--brand-2)}.game-meta time{display:inline;margin:0}.game-meta span{padding:0 .5rem;border-radius:99px;background:var(--card);border:1px solid var(--line);color:var(--ink-2);font-weight:600}
